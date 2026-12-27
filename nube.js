@@ -14,32 +14,78 @@ window.nube = (() => {
   // ---- sesión
   let sesion = leer('milista.sesion'), entrando = null, renovando = null;
   const ponerSesion = s => { sesion = s; guardar('milista.sesion', s); };
-  async function pedirClave(tipo, cuerpo) {
-    const r = await fetch(`${BASE}/auth/v1/token?grant_type=${tipo}`, { method: 'POST', headers: { apikey: clave, 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
+  async function auth(ruta, metodo, cuerpo, t) {
+    const r = await fetch(`${BASE}/auth/v1/${ruta}`, { method: metodo, headers: { apikey: clave, 'Content-Type': 'application/json', ...(t ? { Authorization: 'Bearer ' + t } : {}) }, body: JSON.stringify(cuerpo) });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Fallo(j.msg || j.error_description || 'No se pudo entrar', r.status);
-    ponerSesion({ token: j.access_token, renovar: j.refresh_token, caduca: Date.now() + j.expires_in * 1000, usuario: j.user.id, correo: j.user.email });
+    if (!r.ok) throw Object.assign(new Fallo(j.msg || j.error_description || 'No se pudo entrar', r.status), { motivo: j.error_code });
+    return j;
   }
+  const abrir = (j, u) => ponerSesion({ token: j.access_token, renovar: j.refresh_token, caduca: Date.now() + j.expires_in * 1000, usuario: u.id, correo: u.email });
+  async function pedirClave(tipo, cuerpo) { const j = await auth('token?grant_type=' + tipo, 'POST', cuerpo); abrir(j, j.user); }
+
+  // Vuelta desde el enlace del correo «He olvidado la contraseña»: los datos vienen tras la almohadilla y se borran de la dirección.
+  let vuelta = new URLSearchParams(location.hash.slice(1));
+  vuelta = vuelta.get('error_code') || (vuelta.get('type') === 'recovery' && vuelta.get('access_token')) ? Object.fromEntries(vuelta) : null;
+  if (vuelta) history.replaceState(null, '', location.pathname);
+
   function entrar() { // pantalla de acceso: no se cierra hasta que se entra
     return entrando ||= new Promise(listo => {
-      const d = document.createElement('div');
+      const d = document.createElement('div'), resto = document.querySelector('.wrap');
+      let correo = '';
       d.id = 'entrar';
-      d.innerHTML = `<form><h1>Mi Lista</h1><label for="n_correo">Correo</label><input id="n_correo" type="email" autocomplete="username" required>
-        <label for="n_clave">Contraseña</label><input id="n_clave" type="password" autocomplete="current-password" required>
-        <div class="err" role="alert"></div><button type="submit">Entrar</button></form>`;
-      const f = d.firstChild, err = d.querySelector('.err'), resto = document.querySelector('.wrap');
-      f.onsubmit = async e => {
-        e.preventDefault(); const b = f.querySelector('button'); b.disabled = true; err.textContent = '';
-        try {
-          await pedirClave('password', { email: f.n_correo.value.trim(), password: f.n_clave.value });
-          d.remove(); resto.inert = false; entrando = null; listo();
-        } catch (x) {
-          err.textContent = !(x instanceof Fallo) ? 'No hay conexión a internet.' : x.codigo === 429 ? 'Demasiados intentos. Espera unos minutos.' : 'El correo o la contraseña no son correctos.';
-          f.n_clave.focus();
-        }
-        b.disabled = false;
+      const pintar = (html, foco, enviar) => {
+        d.innerHTML = `<form><h1>Mi Lista</h1>${html}</form>`;
+        const f = d.firstChild, err = d.querySelector('.err');
+        f.onsubmit = async e => {
+          e.preventDefault(); const b = f.querySelector('[type=submit]'); b.disabled = true; err.textContent = '';
+          try { await enviar(f); }
+          catch (x) { err.textContent = !(x instanceof Fallo) ? 'No hay conexión a internet.' : x.codigo === 429 ? 'Demasiados intentos. Espera un rato y vuelve a probar.' : x.texto || x.message; }
+          b.disabled = false;
+        };
+        f[foco].focus();
+        return f;
       };
-      resto.inert = true; document.body.append(d); f.n_correo.focus();
+      const casillaCorreo = '<label for="n_correo">Correo</label><input id="n_correo" type="email" autocomplete="username" required>';
+      const fin = () => { d.remove(); resto.inert = false; entrando = null; listo(); };
+      const cambiar = (x, texto) => { if (x instanceof Fallo) x.texto = texto; throw x; };
+      function acceso(aviso = '') {
+        const f = pintar(`${casillaCorreo}<label for="n_clave">Contraseña</label><input id="n_clave" type="password" autocomplete="current-password" required>
+          <div class="err" role="alert"></div><button type="submit">Entrar</button><button type="button" id="n_olvido">He olvidado la contraseña</button>`, 'n_correo', async f => {
+          await pedirClave('password', { email: f.n_correo.value.trim(), password: f.n_clave.value })
+            .catch(x => { f.n_clave.focus(); cambiar(x, 'El correo o la contraseña no son correctos.'); });
+          fin();
+        });
+        f.n_correo.value = correo; d.querySelector('.err').textContent = aviso;
+        f.n_olvido.onclick = () => { correo = f.n_correo.value.trim(); olvido(); };
+      }
+      function olvido() {
+        const f = pintar(`<p>Te mandaré un enlace para poner una contraseña nueva.</p>${casillaCorreo}
+          <div class="err" role="alert"></div><button type="submit">Enviar enlace</button><button type="button" id="n_volver">Volver</button>`, 'n_correo', async f => {
+          correo = f.n_correo.value.trim();
+          await auth('recover?redirect_to=' + encodeURIComponent(location.origin + location.pathname), 'POST', { email: correo })
+            .catch(x => cambiar(x, 'No se pudo enviar el correo. Inténtalo más tarde.'));
+          pintar(`<p role="status">Si ese correo tiene cuenta, te llegará un enlace en unos minutos. Mira también en spam.</p>
+            <div class="err" role="alert"></div><button type="submit">Volver</button>`, 0, async () => acceso());
+        });
+        f.n_correo.value = correo; f.n_volver.onclick = () => acceso();
+      }
+      function nueva(v) {
+        pintar(`<label for="n_nueva">Contraseña nueva</label><input id="n_nueva" type="password" autocomplete="new-password" minlength="8" required>
+          <label for="n_otra">Repítela</label><input id="n_otra" type="password" autocomplete="new-password" minlength="8" required>
+          <div class="err" role="alert"></div><button type="submit">Guardar y entrar</button>`, 'n_nueva', async f => {
+          if (f.n_nueva.value !== f.n_otra.value) throw new Fallo('Las dos contraseñas no coinciden.');
+          let u;
+          try { u = await auth('user', 'PUT', { password: f.n_nueva.value }, v.access_token); }
+          catch (x) {
+            if (x.codigo === 401 || x.codigo === 403) return acceso(CADUCADO);
+            cambiar(x, x.motivo === 'same_password' ? 'Esa es la que ya tenías. Escribe otra o vuelve a entrar con ella.' : 'Esa contraseña no vale. Prueba con una más larga.');
+          }
+          abrir({ ...v, expires_in: Number(v.expires_in) || 0 }, u); fin();
+        });
+      }
+      const CADUCADO = 'Ese enlace ha caducado o ya se usó. Pide otro.', v = vuelta; vuelta = null;
+      resto.inert = true; document.body.append(d);
+      if (v?.access_token) nueva(v); else acceso(v ? CADUCADO : '');
     });
   }
   async function renovar(usado) {
@@ -50,7 +96,7 @@ window.nube = (() => {
   }
   async function token() {
     while (true) {
-      if (!sesion) await entrar();
+      if (!sesion || vuelta?.access_token) await entrar();
       if (sesion.caduca > Date.now() + 6e4) return sesion.token;
       await (renovando ||= renovar(sesion.token).finally(() => { renovando = null; }));
     }
