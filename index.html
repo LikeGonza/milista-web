@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://urgobxoymbwqtfuqojyy.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi Lista</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Mi Lista">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<style>
+:root{
+  --bg:#f2f2f7;--card:#ffffff;--tx:#000;--mut:#626269;--sep:rgba(60,60,67,.14);--fill:rgba(118,118,128,.12);
+  --azul-interactivo:#0063ce;--azul-decorativo:#007aff;--green:#17692c;--orange:#a82b00;--red:#b8000f;--gray:#636366;
+  --gbg:rgba(52,199,89,.16);--obg:rgba(255,149,0,.18);--bbg:rgba(0,122,255,.13);--grbg:rgba(118,118,128,.16);
+  --bar:rgba(242,242,247,.78);--seg:#fff;--shadow:0 1px 2px rgba(0,0,0,.04),0 4px 14px rgba(0,0,0,.04);
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#000;--card:#1c1c1e;--tx:#fff;--mut:#8e8e93;--sep:rgba(84,84,88,.55);--fill:rgba(118,118,128,.24);
+  --azul-interactivo:#72b5ff;--azul-decorativo:#007aff;--green:#30d158;--orange:#ff9f0a;--red:#ff453a;--gray:#aeaeb2;
+  --gbg:rgba(48,209,88,.20);--obg:rgba(255,159,10,.22);--bbg:rgba(10,132,255,.22);--grbg:rgba(118,118,128,.28);
+  --bar:rgba(0,0,0,.72);--seg:#636366;--shadow:none}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.38 -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",system-ui,Arial,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.011em}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px calc(40px + env(safe-area-inset-bottom))}
+.bar{position:sticky;top:0;z-index:5;margin:0 -16px;padding:calc(10px + env(safe-area-inset-top)) 16px 8px;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px);display:flex;align-items:center;justify-content:space-between;min-height:36px}
+.bar .r{display:flex;gap:10px}
+h1{font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-.022em;margin:12px 0 8px}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:none;padding:0}
+button:active{opacity:.55}
+button:disabled{opacity:.4}
+.plain{color:var(--azul-interactivo);font-size:17px}
+.circ{width:44px;height:44px;border-radius:50%;background:var(--fill);color:var(--azul-interactivo);font-size:20px;line-height:1;display:grid;place-items:center}
+.circ.pri{background:var(--azul-interactivo);color:var(--card);font-size:24px;font-weight:300}
+.msg{color:var(--mut);font-size:13px;min-height:16px;margin:4px 2px}
+/* segmented control */
+.tabs{display:flex;gap:0;background:var(--fill);border-radius:9px;padding:2px;margin:8px 0 12px}
+.tabs button{min-height:44px;flex:1;padding:6px 8px;border-radius:7px;font-size:14px;font-weight:500;color:var(--tx)}
+.tabs button.on{background:var(--seg);font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+.chips{display:flex;gap:8px;overflow:auto;padding:2px 0 10px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:6px 14px;min-height:44px;border-radius:99px;background:var(--fill);color:var(--tx);font-size:14px;cursor:pointer}
+.chip.on{background:var(--azul-interactivo);color:var(--card);font-weight:600}
+.events{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.ev{max-width:100%;overflow-wrap:anywhere;background:var(--card);border-radius:10px;padding:6px 11px;font-size:13px;color:var(--mut);box-shadow:var(--shadow)}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 auto}
+select,input,textarea{width:100%;padding:11px 12px;border:0;border-radius:10px;background:var(--fill);color:var(--tx);font:inherit;font-size:16px;min-width:0;outline:none;-webkit-appearance:none;appearance:none}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238e8e93' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px var(--azul-interactivo) inset}
+label{display:block;font-size:12px;color:var(--mut);margin:12px 4px 4px;text-transform:uppercase;letter-spacing:.02em}
+.filters{flex-wrap:nowrap;gap:8px}
+.filters select{width:auto;flex:1 1 0;font-size:15px;padding:9px 30px 9px 12px}
+/* tarjetas */
+.card,.panel{background:var(--card);border-radius:16px;padding:16px;margin:12px 0;box-shadow:var(--shadow)}
+.panel{margin:12px 0 0;background:var(--bg);box-shadow:none;padding:12px 14px;border-radius:12px}
+.top{display:flex;gap:12px;align-items:flex-start}
+.img{width:62px;height:62px;border-radius:14px;object-fit:cover;background:var(--fill);flex:none}
+.name{font-weight:600;font-size:17px;line-height:1.25;overflow-wrap:anywhere}
+.store{color:var(--mut);font-size:13px}
+.price{font-size:28px;font-weight:700;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.old{color:var(--mut);text-decoration:line-through;font-size:14px;margin-left:6px;font-weight:400}
+.chg{font-size:13px;font-weight:600}.chg.dn{color:var(--green)}.chg.up{color:var(--red)}
+.badge{display:inline-block;padding:4px 10px;border-radius:99px;font-weight:600;font-size:12px;white-space:nowrap;letter-spacing:0}
+.green{background:var(--gbg);color:var(--green)}.amber{background:var(--obg);color:var(--orange)}.blue{background:var(--bbg);color:var(--azul-interactivo)}.gray{background:var(--grbg);color:var(--gray)}
+ul{margin:10px 0 0;padding:0;list-style:none;color:var(--tx);font-size:15px}
+ul li{position:relative;padding:7px 0 7px 18px;border-top:.5px solid var(--sep)}
+ul li:first-child{border-top:0}
+ul li::before{content:"";position:absolute;left:2px;top:15px;width:6px;height:6px;border-radius:50%;background:var(--mut);opacity:.55}
+ul li:first-child::before{background:var(--azul-decorativo);opacity:1}
+.meta{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--mut);font-size:13px;margin-top:10px}
+.tag{background:var(--fill);color:var(--gray);border-radius:7px;padding:2px 8px;font-size:12px}
+.err{color:var(--red);font-size:13px;margin-top:8px}
+details.err summary{cursor:pointer;padding:6px 0;min-height:32px}
+details.err .det{color:var(--mut);font-size:12px;overflow-wrap:anywhere;padding:2px 0 6px}
+@media(max-width:480px){.top{flex-wrap:wrap}.top .ver{order:-1;flex:0 0 100%;margin-bottom:-2px}}
+svg.sp{width:100%;height:54px;margin-top:12px;color:var(--azul-interactivo)}
+.acts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.acts a,.acts button,button.ghost{display:inline-block;padding:8px 15px;border-radius:99px;font-size:15px;font-weight:600;text-decoration:none;background:var(--fill);color:var(--azul-interactivo);text-align:center}
+.acts a{background:var(--azul-interactivo);color:var(--card)}
+button.sm{font-size:14px}
+.acts a,.acts button,button.ghost,button.sm{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+#ref{min-height:44px;padding:0 4px}
+.src button.danger{min-width:44px}
+.graf .serie{min-height:44px}
+.links a{display:inline-block;padding:12px 4px}
+button.danger{color:var(--red)}
+.empty{text-align:center;color:var(--mut);padding:44px 12px;font-size:15px}
+.src{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:.5px solid var(--sep);font-size:15px}
+.src:first-of-type{border-top:0}.src .s{flex:1;min-width:0;overflow-wrap:anywhere}
+.src a{color:var(--mut);text-decoration:none;font-size:12px}
+.best{color:var(--green);font-weight:600}
+.bar-p{height:8px;border-radius:99px;background:var(--fill);overflow:hidden;margin:10px 0}
+.bar-p>i{display:block;height:100%;background:var(--azul-interactivo);border-radius:99px}.bar-p.over>i{background:var(--red)}
+.links{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:6px}.links a{font-size:14px;color:var(--azul-interactivo);text-decoration:none}
+/* hojas (dialogos) estilo iOS */
+dialog{border:0;padding:8px 20px calc(20px + env(safe-area-inset-bottom));width:100%;max-width:none;max-height:92vh;overflow:auto;background:var(--bg);color:var(--tx);margin:auto 0 0;border-radius:14px 14px 0 0;box-shadow:0 -8px 40px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(0,0,0,.4);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+dialog[open]{animation:sheet .32s cubic-bezier(.2,.9,.25,1)}
+@keyframes sheet{from{transform:translateY(100%)}to{transform:none}}
+dialog::before{content:"";display:block;width:36px;height:5px;border-radius:3px;background:var(--sep);margin:2px auto 12px}
+dialog>form>b,dialog>b{display:block;text-align:center;font-size:17px;font-weight:600;margin-bottom:4px}
+@media(min-width:640px){dialog{margin:auto;max-width:520px;border-radius:14px;padding-bottom:20px}dialog[open]{animation:pop .22s ease}@keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.grid summary{min-height:44px;padding:12px 0;cursor:pointer}.grid .full{grid-column:1/-1}
+dialog .row button{padding:13px 16px;border-radius:12px;font-size:17px;font-weight:600;background:var(--fill);color:var(--azul-interactivo)}
+dialog .row button[type=submit]{background:var(--azul-interactivo);color:var(--card)}
+dialog .panel{background:var(--card)}
+#as_out ul{font-size:14px}
+button:focus-visible{outline:3px solid var(--azul-interactivo);outline-offset:2px}
+:root{color-scheme:light dark}
+@media (max-width:480px){
+  .card{padding:16px;border:1px solid var(--sep);border-radius:20px}
+  h1{margin:6px 0 4px}
+  .chip{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+  .filters select{min-height:44px}
+}
+.graf{--g0:#00539e;--g1:#913800;--g2:#623698;--g3:#146140}
+@media(prefers-color-scheme:dark){.graf{--g0:#79bcff;--g1:#ffae82;--g2:#c7a6ff;--g3:#73d8a4}}
+.graf p,.graf label{font-size:13px;color:var(--tx);margin:7px 0;text-transform:none;letter-spacing:normal}
+.graf .lienzo{display:block;width:100%;margin-top:8px;cursor:crosshair}
+.graf svg text{font:12px system-ui;fill:var(--tx)}
+.graf .tinta{fill:currentColor}.graf .t0{color:var(--g0)}.graf .t1{color:var(--g1)}.graf .t2{color:var(--g2)}.graf .t3{color:var(--g3)}
+.leyenda{display:flex;flex-wrap:wrap;gap:4px 8px}.graf .serie{display:inline-flex;align-items:center;gap:4px;padding:5px 8px;min-height:32px;border-radius:8px;background:var(--card);color:var(--tx);font-size:13px}
+.graf .serie[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--tx)}
+.graf :focus-visible{outline:2px solid var(--azul-interactivo);outline-offset:2px}
+.graf .datoDia{margin-top:8px;padding:8px 10px;background:var(--card);border-radius:8px;font-size:14px}
+.buscar summary{cursor:pointer;min-height:44px;padding:12px 0;color:var(--azul-interactivo);font-size:15px}
+#q{margin:0 0 10px}
+.src button.ir{text-align:left;color:var(--azul-interactivo);min-height:44px}
+.parada{background:var(--obg);border-radius:14px;padding:12px 16px;margin:8px 0;font-size:14px}.parada button{display:block;min-height:44px;color:var(--azul-interactivo);font-weight:600}
+li.mal{color:var(--red);font-weight:600}
+@media(max-width:300px){.src{flex-wrap:wrap}.card>.top>div{min-width:0;flex-basis:100%!important}.card>.top>.img{flex:none!important}.src .s{flex-basis:100%}.name{hyphens:auto}.badge{white-space:normal}.filters,.card>.acts{flex-wrap:wrap!important}.price{font-size:22px}.top,.bar{flex-wrap:wrap}.grid{grid-template-columns:1fr}}
+.src.fuera{opacity:.72}.montaje small{display:block;font-weight:400;font-size:12px}
+.card{scroll-margin-top:72px}
+#msg:not(:empty){position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:4;background:var(--card);color:var(--tx);border-radius:12px;padding:10px 14px;margin:6px 0;box-shadow:var(--shadow)}
+.porque{margin:10px 0 0;font-size:15px}
+.img.vacia{display:grid;place-items:center;font-size:24px;font-weight:600;color:var(--gray)}
+.hoy{background:var(--card);border-radius:16px;padding:14px 16px;margin:4px 0 12px;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.hoy.si{background:var(--gbg)}
+.hoy button{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;text-align:left;font-size:15px;border-top:.5px solid var(--sep)}
+.hoy b+button{margin-top:8px}.hoy .sub{margin-top:12px}.hoy button{padding:8px 0}.hoy button span:first-child{min-width:0;overflow-wrap:anywhere}.hoy small{display:block;color:var(--mut);font-size:13px}
+.hoy button span:last-child{font-weight:600;flex:none}
+.aviso{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));width:min(calc(100% - 32px),480px);display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--tx);color:var(--bg);border-radius:14px;padding:6px 8px 6px 16px;font-size:14px}
+.aviso span{overflow-wrap:anywhere}.aviso button{min-height:44px;padding:0 12px;font-weight:700;text-decoration:underline}
+[hidden]{display:none!important}
+#pZonaBorrar{margin-top:10px}#fProyecto .row{margin-top:14px}
+@media(max-width:480px){.card>.acts{flex-wrap:nowrap;gap:6px}.card>.acts>*{flex:1 1 auto;padding:8px 6px;font-size:14px;white-space:nowrap}}
+.avisoCodigo{font-size:14px;color:var(--tx);background:var(--card);border-radius:8px;padding:8px 10px}
+#entrar{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:24px;overflow:auto}
+#entrar form{width:100%;max-width:360px}#entrar button{width:100%;margin-top:18px;min-height:48px;border-radius:12px;background:#0063d1;color:#fff;font-weight:600}
+</style>
+<script src="./config.js"></script>
+<script src="./logica.js"></script>
+<script src="./nube.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <header><div class="bar"><button class="plain" id="ref">Actualizar</button><div class="r"><button class="circ" id="menu" aria-label="Opciones">&#8943;</button><button class="circ pri" id="fab" aria-label="A&ntilde;adir">+</button></div></div><h1>Mi Lista</h1></header>
+  <div id="parada" class="parada" role="alert" hidden><b>Sin conexión</b><br>Ves lo último guardado en este aparato. <button type="button" id="reintentar">Reintentar</button></div>
+  <div id="msg" class="msg" role="status" aria-live="polite"></div>
+  <div class="tabs" role="tablist"><button id="t-list" class="on" role="tab" aria-selected="true">Mi lista</button><button id="t-proj" role="tab" aria-selected="false">Proyectos</button></div>
+  <div id="events" class="events"></div>
+  <div id="view" aria-busy="true"></div>
+</div>
+
+<div id="aviso" class="aviso" role="status" hidden><span id="avisoTxt"></span><button type="button" data-a="deshacer">Deshacer</button></div>
+
+<dialog id="dProyecto"><form id="fProyecto">
+  <b id="pTitulo">Nuevo proyecto</b>
+  <label for="pNombre">Nombre</label><input id="pNombre" maxlength="300" placeholder="Ej. PC gamer" required>
+  <label for="pPresupuesto">Presupuesto en € (opcional)</label><input id="pPresupuesto" type="text" inputmode="decimal" autocomplete="off">
+  <div class="err" id="pError" role="alert"></div>
+  <div class="row"><button type="button" id="pCancelar">Cancelar</button><button type="submit">Guardar</button></div>
+  <div class="row" id="pZonaBorrar"><button type="button" id="pBorrar" class="danger">Borrar proyecto</button></div>
+</form></dialog>
+
+<dialog id="dAdd"><form method="dialog" id="fAdd">
+  <b>A&ntilde;adir a la lista</b>
+  <label>Enlace del producto (opcional si es una idea o a&uacute;n no sale)</label>
+  <input id="a_url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" placeholder="https://...">
+  <label>Nombre (se rellena solo si pegas enlace)</label>
+  <input id="a_name" placeholder="Ej. iPhone nuevo, GTA 6 PC...">
+  <div class="grid">
+    <div><label>Tipo</label><select id="a_kind"></select></div>
+    <div><label>Categor&iacute;a</label><input id="a_cat" list="cats" placeholder="Suplementos, Tech..."></div>
+    <div><label>Precio objetivo (&euro;)</label><input id="a_target" type="text" inputmode="decimal" autocomplete="off"></div>
+    <div><label>Prioridad</label><select id="a_prio"><option value="1">Alta</option><option value="2" selected>Media</option><option value="3">Baja</option></select></div>
+    <div id="a_supply"><label>Dura (d&iacute;as)</label><input id="a_sd" type="number" placeholder="Ej. 42"></div>
+    <div id="a_lb"><label>&Uacute;ltima compra</label><input id="a_lbd" type="date"></div>
+    <div id="a_rel"><label>Fecha de salida prevista</label><input id="a_reld" type="date"></div>
+    <div><label>Lo necesito antes de</label><input id="a_dl" type="date"></div>
+    <div class="full"><label>Proyecto</label><select id="a_proj"><option value="">(ninguno)</option></select></div>
+  </div>
+  <datalist id="cats"></datalist>
+  <div class="err" id="a_err" role="alert"></div>
+  <div class="row" style="margin-top:14px"><button type="button" class="ghost" id="a_cancel">Cancelar</button><button id="a_ok" type="submit">A&ntilde;adir</button></div>
+</form></dialog>
+
+<dialog id="dEdit"><form method="dialog" id="fEdit">
+  <b id="e_title">Editar</b>
+  <div class="grid">
+    <div class="full"><label>Nombre</label><input id="e_name" required></div>
+    <div><label>Tipo</label><select id="e_kind"></select></div>
+    <div><label>Categor&iacute;a</label><input id="e_cat" list="cats"></div>
+    <div><label>Precio objetivo (&euro;)</label><input id="e_target" type="text" inputmode="decimal" autocomplete="off"></div>
+    <div><label>Prioridad</label><select id="e_prio"><option value="1">Alta</option><option value="2">Media</option><option value="3">Baja</option></select></div>
+    <div><label>Dura (d&iacute;as)</label><input id="e_sd" type="number"></div>
+    <div><label>&Uacute;ltima compra</label><input id="e_lbd" type="date"></div>
+    <div><label>Salida prevista</label><input id="e_reld" type="date"></div>
+    <div><label>Necesario antes de</label><input id="e_dl" type="date"></div>
+    <div><label>Cantidad</label><input id="e_qty" type="number" min="1"></div>
+    <div><label>Proyecto</label><select id="e_proj"></select></div>
+    <div class="full"><label>Notas (sabor, talla, modelo...)</label><textarea id="e_notes" rows="2"></textarea></div>
+    <details class="full"><summary>Especificaciones de la pieza</summary>
+      <label for="e_role">Pieza del proyecto</label><select id="e_role"></select>
+      <div id="camposPieza"></div></details>
+    <div class="full err" id="e_err" role="alert"></div>
+  </div>
+  <div class="row" style="margin-top:14px"><button type="button" class="ghost" id="e_cancel">Cancelar</button><button id="e_ok" type="submit">Guardar</button></div>
+</form></dialog>
+
+<dialog id="dAssist"><form method="dialog" id="fAssist">
+  <b>Asistente &middot; <span id="as_name"></span></b>
+  <div class="msg" style="text-align:center">Son reglas de montaje, no una IA: reparte tu presupuesto y revisa tus candidatas. Los precios salen de las tiendas.</div>
+  <div class="grid">
+    <div><label>Presupuesto (&euro;)</label><input id="as_budget" type="text" inputmode="decimal" autocomplete="off" required></div>
+    <div><label>Resoluci&oacute;n</label><select id="as_res"><option value="1080p">1080p (Full HD)</option><option value="1440p">1440p (QHD)</option><option value="4k">4K</option></select></div>
+    <div class="full"><label>Qu&eacute; incluye el presupuesto</label><select id="as_scope"><option value="tower">Solo la torre</option><option value="tower_monitor">Torre + monitor</option><option value="all">Todo (torre + monitor + perif&eacute;ricos)</option><option value="reuse">Reaprovecho alguna pieza</option></select></div>
+    <div class="full"><label>C&oacute;mo lo compras</label><select id="as_mode"><option value="prebuilt">Premontado</option><option value="parts">Por piezas</option><option value="both">Comparar ambos</option></select></div>
+  </div>
+  <div class="row" style="margin-top:12px"><button type="button" class="ghost" id="as_close">Cerrar</button><button id="as_go" type="submit">Calcular</button></div>
+  <div id="as_out"></div>
+</form></dialog>
+
+<dialog id="dTarifa"><form id="fTarifa">
+  <b id="tituloTarifa">Añadir tienda</b>
+  <div id="grupoUrl"><label for="tUrl">Enlace del producto</label><input id="tUrl" type="text" inputmode="url" autocomplete="off" autocapitalize="off"></div>
+  <details id="tExtra" class="buscar"><summary>Envío y cupón (opcional)</summary>
+  <label for="tCoste">Envío (€)</label><input id="tCoste" type="text" inputmode="decimal" autocomplete="off">
+  <label for="tGratis">Envío gratis a partir de (€)</label><input id="tGratis" type="text" inputmode="decimal" autocomplete="off">
+  <div class="msg">El mínimo se comprueba después del cupón. Deja el envío vacío si no lo conoces.</div>
+  <label for="tCodigo">Código del cupón</label><input id="tCodigo">
+  <div class="row"><div><label for="tPct">Descuento (%)</label><input id="tPct" type="text" inputmode="decimal" autocomplete="off"></div>
+  <div><label for="tFijo">Descuento (€)</label><input id="tFijo" type="text" inputmode="decimal" autocomplete="off"></div></div>
+  <div class="msg">Elige porcentaje o importe fijo. El código por sí solo no descuenta dinero.</div></details>
+  <p id="avisoCodigo" class="avisoCodigo" role="status" hidden></p>
+  <div id="tError" class="err" role="alert"></div>
+  <div class="row"><button id="tCancelar" type="button">Cancelar</button><button type="submit">Guardar tienda</button></div>
+</form></dialog>
+
+<dialog id="dCompra"><form id="fCompra">
+  <b>Registrar compra</b>
+  <label for="cFecha">Fecha de compra</label><input id="cFecha" type="date" required>
+  <label for="cPrecio">Precio pagado (€)</label><input id="cPrecio" type="text" inputmode="decimal" autocomplete="off" required>
+  <label for="cTienda">Tienda (opcional)</label><input id="cTienda">
+  <label for="cNota">Nota (opcional)</label><textarea id="cNota" rows="2"></textarea>
+  <div class="err" id="cError" role="alert"></div>
+  <div class="row"><button type="button" id="cCancelar">Cancelar</button><button type="submit">Guardar compra</button></div>
+</form></dialog>
+
+<dialog id="dMenu">
+  <b>Opciones</b>
+  <div class="row" style="flex-direction:column;margin-top:10px">
+    <button class="ghost" id="m_test">Probar aviso al m&oacute;vil</button>
+    <button class="ghost" id="m_csv">Exportar productos y compras a CSV</button>
+    <button class="ghost" id="m_exp">Descargar copia de seguridad</button>
+    <button class="ghost" id="m_imp">Restaurar copia de seguridad...</button>
+    <button class="ghost" id="m_close">Cerrar</button>
+  </div>
+  <input type="file" id="m_file" accept="application/json" hidden>
+  <div class="msg" id="m_info"></div>
+</dialog>
+
+<script>
+const $=s=>document.querySelector(s);
+const eur=n=>n==null?'-':Number(n).toLocaleString('es-ES',{style:'currency',currency:'EUR',useGrouping:'always'});
+const urlSegura=u=>/^https?:\/\//i.test(u||'')?u:'#';
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KIND={normal:'Normal',recurring:'Compra habitual',launch:'Se renueva cada año',event:'Aún no ha salido'};
+for(const id of ['a_kind','e_kind']){
+  for(const [valor,texto] of Object.entries(KIND))document.getElementById(id).add(new Option(texto,valor));
+}
+// Importes escritos a mano: «1.299,99», «1299,99», «1299.99» y «2.000» (dos mil). Lo que no se entiende es un error, no un cero.
+function dinero(sel){
+  let t=$(sel).value.replace(/[\s€%]/g,'');
+  if(!t)return null;
+  if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t))t=t.replace(/\./g,'');
+  t=t.replace(',','.');
+  if(!/^\d+(\.\d+)?$/.test(t)){$(sel).focus();throw Error('No entiendo «'+$(sel).value+'». Escribe un número, por ejemplo 1.299,99.')}
+  return Number(t);
+}
+// Enlace pegado tal cual: vale dentro de un texto («Mira esto https://…») o sin «https://».
+function enlace(sel){
+  const t=$(sel).value.trim();if(!t)return '';
+  const todos=t.match(/https?:\/\/[^\s<>"]+/gi)||[];
+  if(todos.length>1||(t.match(/https?:\/\//gi)||[]).length>1&&/^https?:\/\/[^?]*https?:/i.test(t)){$(sel).focus();throw Error('Has pegado más de un enlace. Deja solo uno.')}
+  if(todos.length)return todos[0].replace(/[),.;!»]+$/,'');
+  if(/^[\w-]+(\.[\w-]+)+([/?]\S*)?$/.test(t))return 'https://'+t;
+  $(sel).focus();throw Error('Eso no parece un enlace. En la página del producto, copia la dirección de la barra de arriba y pégala aquí.');
+}
+const enCampo=n=>n==null||n===''?'':String(n).replace('.',',');
+const PRIO={1:'Alta',2:'Media',3:'Baja'};
+const RANK={'COMPRAR YA':0,'BUEN PRECIO':1,'NORMAL':2,'ESPERAR':3,'RECOPILANDO':4,'EN ESPERA':5,'SIN STOCK':5,'SIN VERIFICAR':6,'SIN DATOS':6,'COMPRADO':9};
+let S={items:[],projects:[],events:[],notify:false},tab='list',fCat='',fVer='',sortBy='verdict',open=new Set();
+try{tab=localStorage.getItem('tab')||'list';fCat=localStorage.getItem('fCat')||'';sortBy=localStorage.getItem('orden')||'verdict'}catch(e){}
+const save=()=>{try{localStorage.setItem('tab',tab);localStorage.setItem('fCat',fCat);localStorage.setItem('orden',sortBy)}catch(e){}};
+const PARADA='Mi Lista está parada o no hay conexión. En el PC, abre Abrir-Mi-Lista.bat y vuelve a intentarlo.';
+const api=async(u,m='GET',b)=>{
+  if(window.nube)return nube(u,m,b);  // versión en la nube: ver nube/nube.js
+  let r;try{r=await fetch(u,{method:m,headers:{'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined})}
+  catch(e){return{ok:false,error:PARADA,parada:true}}
+  let j={};try{j=await r.json()}catch(e){}
+  return{ok:r.ok,...j,guardado:r.headers.get('X-Guardado')==='1'};
+};
+let relojMsg;
+const msg=t=>{clearTimeout(relojMsg);$('#msg').textContent=t||'';if(t&&!/…$|^Actualizando|^Leyendo/.test(t))relojMsg=setTimeout(()=>msg(''),9000)};
+
+function spark(h){
+  if(h.length<3)return '';  // con 1-2 días solo sería una línea plana: el detalle ya explica que se están recopilando datos
+  const p=h.map(x=>x.price),mn=Math.min(...p),mx=Math.max(...p),r=mx-mn||1,n=p.length;
+  if(mn===mx)return '';  // el veredicto ya dice que no ha cambiado
+  const col=p[n-1]<=p[0]?'var(--green)':'var(--red)';const pts=p.map((v,i)=>`${(i/(n-1))*300},${44-((v-mn)/r)*38}`);
+  return `<svg class="sp" style="color:${col}" viewBox="0 0 300 48" preserveAspectRatio="none"><polygon fill="currentColor" opacity=".12" points="0,48 ${pts.join(' ')} 300,48"/><polyline fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" points="${pts.join(' ')}"/></svg><div class="meta"><span>mín. ${eur(mn)}</span><span>máx. ${eur(mx)}</span><span>${n} d&iacute;as</span></div>`;
+}
+// Los errores de los lectores son técnicos: se muestra una frase clara y el detalle queda plegado.
+function errorAmigable(e){
+  if(/Falta el navegador/i.test(e))return 'Falta el navegador interno de lectura (HSN lo necesita). Abre Reparar-navegador.bat en la carpeta de Mi Lista.';
+  if(/navegador interno/i.test(e))return 'No se pudo leer ahora; se reintentará en la próxima actualización.';
+  if(/403|Forbidden/i.test(e))return 'La tienda bloquea la lectura automática.';
+  if(/404|Not Found/i.test(e))return 'La página del producto ya no existe.';
+  if(/timed? ?out|tard/i.test(e))return 'La tienda tardó demasiado en responder.';
+  return 'No se pudo leer el precio de una tienda.';
+}
+function avisoErrores(errs){
+  if(!errs.length)return '';
+  return `<details class="err"><summary>${esc(errorAmigable(errs[0]))}${errs.length>1?` (+${errs.length-1} más)`:''}</summary>${errs.map(e=>`<div class="det">${esc(e)}</div>`).join('')}</details>`;
+}
+const motivo=r=>String(r).replace(/(\d+)\.(\d{2}) EUR/g,(m,a,b)=>eur(Number(a+'.'+b))).replace(/dia\(s\)/g,'día(s)');
+function card(i){
+  const c=i.current,v=i.verdict,isOpen=open.has(i.id);
+  const chg=i.change_pct?`<span class="chg ${i.change_pct<0?'dn':'up'}">${i.change_pct<0?'&#9660;':'&#9650;'} ${Math.abs(i.change_pct).toLocaleString('es-ES')} %</span>`:'';
+  const tags=[];
+  if(i.kind!=='normal')tags.push(KIND[i.kind]);
+  if(i.category)tags.push(esc(i.category));
+  if(i.priority==1)tags.push('Prioridad alta');
+  if(i.days_left!=null)tags.push(i.days_left>=0?`Te queda${i.days_left===1?' 1 día':`n ${i.days_left} días`} (${new Date(Date.now()+i.days_left*864e5).toLocaleDateString('es-ES',{day:'numeric',month:'short'})})`:'Se te acab&oacute;');
+  if(i.deadline&&i.status!=='bought'){const q=Math.round((new Date(i.deadline+'T00:00')-new Date().setHours(0,0,0,0))/864e5);if(q>=0)tags.push(`Lo necesitas antes del ${fechaCorta(i.deadline)} (${q===0?'hoy':q===1?'mañana':q+' días'})`)}
+  const best=c?i.sources.find(s=>s.best):null;
+  const sinEnvio=best&&!best.shipping_known?' &middot; envío sin incluir':'';
+  return `<div class="card" data-id="${i.id}">
+   <div class="top">${i.image?`<img class="img" src="${esc(i.image)}" loading="lazy" referrerpolicy="no-referrer" alt="" onerror="this.style.visibility='hidden'">`:`<div class="img vacia" aria-hidden="true">${esc((i.name||'?').trim()[0].toUpperCase())}</div>`}
+    <div style="flex:1;min-width:0"><div class="name">${esc(i.name)||'(sin nombre)'}</div>
+     <div class="store">${c?esc(c.store):i.sources.length?'Precio sin verificar':'Sin fuente de precio'}${i.sources.length>1?` &middot; ${i.sources.length} tiendas`:''}${sinEnvio}</div>
+     <div>${c?`<span class="price">${eur(c.final_price)}</span>`:''}${c&&c.list_price&&c.price===c.final_price?`<span class="old">${eur(c.list_price)}</span>`:''}</div>${chg?`<div style="margin-top:2px">${chg}</div>`:''}</div>
+    <div class="ver"><span class="badge ${v.tone}">${esc(v.label)}</span></div></div>
+   <p class="porque">${esc(motivo(v.reasons[0]||''))}</p>
+   ${isOpen?'':spark(i.history)}
+   <div class="meta">${i.price_per_kg?`<span>${eur(i.price_per_kg)}/kg</span>`:''}${i.target_price?`<span>Objetivo ${eur(i.target_price)}</span>`:''}${c?`<span>Visto ${esc(new Date(c.ts).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</span>`:''}${tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+   ${avisoErrores(i.errors)}
+   ${(i.warnings||[]).map(w=>`<div class="err" style="color:var(--orange)">${esc(w)}</div>`).join('')}
+   <div class="acts">${best?`<a href="${esc(urlSegura(best.url))}" target="_blank" rel="noopener">Ver tienda</a>`:''}
+    <button class="ghost sm" data-a="detail" aria-expanded="${isOpen}">${isOpen?'Ocultar':'Detalle'}</button>
+    <button class="ghost sm" data-a="edit">Editar</button>
+    ${i.status!=='bought'||i.kind==='recurring'?'<button class="ghost sm" data-a="registrar">Lo compré</button>':'<button class="ghost sm" data-a="seguir">Seguir otra vez</button>'}</div>
+   ${isOpen?detail(i):''}</div>`;
+}
+// Quitar un producto se puede deshacer: hasta que se cierra el aviso no se borra nada en el servidor.
+let borrado=null;
+async function confirmarBorrado(){
+  if(!borrado)return;
+  const {id,reloj}=borrado;clearTimeout(reloj);borrado=null;$('#aviso').hidden=true;
+  const r=await api('/api/items/'+id,'DELETE').catch(()=>({ok:false}));
+  if(!r.ok)msg('No se pudo quitar el producto. Inténtalo de nuevo.');
+  load();
+}
+async function quitarConDeshacer(it){
+  await confirmarBorrado();
+  open.delete(it.id);borrado={id:it.id,reloj:setTimeout(confirmarBorrado,8000)};
+  msg('');$('#avisoTxt').textContent=`«${it.name||'Producto'}» quitado de la lista.`;$('#aviso').hidden=false;render();
+}
+function deshacerBorrado(){if(!borrado)return;clearTimeout(borrado.reloj);borrado=null;$('#aviso').hidden=true;render()}
+addEventListener('pagehide',()=>{if(borrado)window.nube?nube('/api/items/'+borrado.id,'DELETE'):fetch('/api/items/'+borrado.id,{method:'DELETE',keepalive:true,headers:{'Content-Type':'application/json'}})});
+const comprasPorProducto=new Map();
+async function cargarDetalle(id, pintar=true){
+  const [r,g]=await Promise.all([api(`/api/items/${id}/purchases`),api(`/api/items/${id}/history`).catch(()=>({ok:false}))]);
+  graficas.set(id,g.ok?g:null);
+  comprasPorProducto.set(id,r.ok?r.purchases:null);
+  if(pintar)render();
+}
+function historialCompras(id){
+  if(!comprasPorProducto.has(id))return '<div class="msg">Cargando compras…</div>';
+  const compras=comprasPorProducto.get(id);
+  if(!compras)return '<div class="msg">No se pudo cargar el historial.</div>';
+  return compras.map(p=>`<div class="src"><div class="s"><b>${eur(p.price)}</b> · ${esc(p.date.split('-').reverse().join('/'))}
+    ${p.store?`<div>${esc(p.store)}</div>`:''}${p.note?`<div>${esc(p.note)}</div>`:''}
+    <div class="store">${p.estimated_savings==null?'Ahorro estimado: sin datos':p.estimated_savings<0?'Pagaste '+eur(-p.estimated_savings)+' más que su precio medio':'Ahorro estimado: '+eur(p.estimated_savings)}</div></div>
+    <button class="ghost sm danger" data-a="borrar-compra" data-p="${p.id}">Borrar</button></div>`).join('')||'<div class="msg">Aún no hay compras registradas.</div>';
+}
+function resumenTarifa(s){
+  const envio=!s.shipping_known?'sin datos de envío':s.shipping_applied===0?'envío gratis':'envío '+eur(s.shipping_applied);
+  const cupon=s.coupon_applied>0?'Con cupón'+(s.coupon_code?' '+esc(s.coupon_code):'')+' (−'+eur(s.coupon_applied)+'), ':'';
+  return cupon+envio
+}
+const graficas=new Map(), seleccionDia=new Map(), soloTienda=new Map();
+const fechaCorta=d=>new Date(d+'T12:00:00Z').toLocaleDateString('es-ES',{day:'numeric',month:'short',timeZone:'UTC'});
+const fechaCompleta=d=>d.split('-').reverse().join('/');
+const diaUTC=d=>Date.parse(d+'T00:00:00Z')/86400000;
+function simbolo(n,x,y,r){
+  switch(n%4){
+    case 0:return `<circle cx="${x}" cy="${y}" r="${r}"/>`;
+    case 1:return `<rect x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}"/>`;
+    case 2:return `<path d="M${x},${y-r*1.3}l${r*1.2},${r*2.3}h${-r*2.4}Z"/>`;
+    default:return `<path d="M${x},${y-r*1.4}l${r*1.2},${r*1.4}l${-r*1.2},${r*1.4}l${-r*1.2},${-r*1.4}Z"/>`;
+  }
+}
+function graficaHistorial(i){
+  const g=graficas.get(i.id);
+  if(!g)return `<section class="panel graf"><b>Historial de precios</b><p>${g===null?'No se pudo cargar el historial.':'Cargando historial…'}</p></section>`;
+  const nota=g.omitted?'<p>Se han excluido las lecturas con precio sospechoso.</p>':'';
+  if(g.count<2)return `<section class="panel graf"><b>Historial de precios</b><p>Recopilando datos</p>${nota}</section>`;
+  const fechas=g.dates, primero=fechas[0], ultimo=fechas.at(-1);
+  const compras=(comprasPorProducto.get(i.id)||[]).filter(p=>p.date>=primero&&p.date<=ultimo);
+  const opciones=[...new Set([...fechas,...compras.map(p=>p.date)])].sort();
+  const dia=opciones.includes(seleccionDia.get(i.id))?seleccionDia.get(i.id):ultimo;
+  const foco=soloTienda.get(i.id), series=g.series.filter(s=>!foco||s.id===foco);
+  const ancho=Math.max(260,Math.min(650,window.innerWidth-100)), izq=62, der=ancho-12, arriba=16, base=144;
+  const x=d=>primero===ultimo?(izq+der)/2:izq+(diaUTC(d)-diaUTC(primero))/(diaUTC(ultimo)-diaUTC(primero))*(der-izq);
+  const y=v=>base-(v-g.ticks[0])/(g.ticks.at(-1)-g.ticks[0])*(base-arriba);
+  const resumen=`Mínimo ${eur(g.min)}, máximo ${eur(g.max)}, actual ${g.current==null?'sin verificar':eur(g.current)}.`;
+  const ejes=g.ticks.map((v,k)=>`<text x="${izq-5}" y="${y(v)+4}" text-anchor="end">${k===1&&eur(v)===eur(g.ticks[0])?'':eur(v)}</text>`).join('');
+  const etiquetas=primero===ultimo?[primero]:[primero,ultimo];
+  const trazos=g.series.map((s,n)=>{
+    if(!series.includes(s))return '';
+    return s.segments.map(seg=>`<g class="tinta t${n%4}"><polyline fill="none" stroke="currentColor" stroke-width="2" points="${seg.map(p=>x(p.day)+','+y(p.price)).join(' ')}"/>${seg.map(p=>simbolo(n,x(p.day),y(p.price),seg.length>35?2:3.3)).join('')}</g>`).join('')
+  }).join('');
+  const leyenda=g.series.map((s,n)=>`<button type="button" class="serie" data-serie="${s.id}" aria-pressed="${foco===s.id}" aria-label="${foco===s.id?'Ver todas las tiendas':'Ver solo '+esc(s.name)}"><svg aria-hidden="true" width="17" height="17" class="tinta t${n%4}">${simbolo(n,8,8,4)}</svg>${esc(s.name)}${g.series.some(o=>o!==s&&o.name===s.name)?' · '+(n+1):''}</button>`).join('');
+  const puntos=series.flatMap(s=>s.segments.flat().filter(p=>p.day===dia).map(p=>`<div>${esc(s.name)} · <b>${eur(p.price)}</b>${p.shipping_known?'':' · sin datos de envío'}</div>`));
+  const pagado=compras.filter(p=>p.date===dia).map(p=>`<div>Compra · ${eur(p.price)}${p.store?' · '+esc(p.store):''}</div>`);
+  return `<section class="panel graf" data-graf="${i.id}"><b>Historial de precios</b>
+    <p>Mínimo diario con las condiciones actuales de envío y cupón de cada tienda.</p>
+    <div class="leyenda">${leyenda}</div>
+    <svg class="lienzo" viewBox="0 0 ${ancho} 174" role="img" aria-label="${esc(resumen)}" data-izq="${izq}" data-der="${der}">
+      <path d="M${izq} ${arriba}V${base}H${der}" fill="none" stroke="currentColor"/>${ejes}
+      ${etiquetas.map((d,k)=>`<text x="${x(d)}" y="169" text-anchor="${etiquetas.length===1?'middle':k?'end':'start'}">${fechaCorta(d)}</text>`).join('')}
+      ${g.target==null?'':`<path d="M${izq} ${y(g.target)}H${der}" stroke="currentColor" stroke-dasharray="6 4"/>`}
+      <path d="M${x(dia)} ${arriba}V${base}" stroke="currentColor" stroke-dasharray="1 4"/>
+      ${trazos}${[...new Set(compras.map(p=>p.date))].map(d=>`<text x="${x(d)}" y="154" text-anchor="middle">★</text>`).join('')}
+    </svg>
+    ${g.target!=null||compras.length?`<p>${[g.target!=null?'Línea discontinua: objetivo '+eur(g.target):'',compras.length?'★ Compra registrada':''].filter(Boolean).join(' · ')}</p>`:''}
+    <label>Consultar día<select class="selectorDia">${opciones.map(d=>`<option value="${d}" ${d===dia?'selected':''}>${fechaCompleta(d)}</option>`).join('')}</select></label>
+    <div class="datoDia" aria-live="polite"><b>${fechaCompleta(dia)}</b>${puntos.concat(pagado).join('')||'<div>Sin lectura de esta tienda.</div>'}</div>${nota}</section>`;
+}
+function actualizarGrafica(panel,dia,serie){
+  const id=Number(panel.dataset.graf);
+  if(dia)seleccionDia.set(id,dia);
+  if(serie)soloTienda.set(id,soloTienda.get(id)===serie?null:serie);
+  panel.outerHTML=graficaHistorial({id});
+  return document.querySelector(`[data-graf="${id}"]`)
+}
+document.addEventListener('change',e=>{
+  if(e.target.matches('.selectorDia'))actualizarGrafica(e.target.closest('.graf'),e.target.value).querySelector('select').focus()
+});
+document.addEventListener('click',e=>{
+  const panel=e.target.closest('[data-graf]');if(!panel)return;
+  const boton=e.target.closest('[data-serie]');
+  if(boton){actualizarGrafica(panel,null,Number(boton.dataset.serie)).querySelector(`[data-serie="${boton.dataset.serie}"]`).focus();return}
+  const svg=e.target.closest('.lienzo');if(!svg)return;
+  const punto=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+  const fechas=Array.from(panel.querySelector('select').options,o=>o.value);
+  const t=(punto.x-Number(svg.dataset.izq))/(Number(svg.dataset.der)-Number(svg.dataset.izq));
+  const elegido=diaUTC(fechas[0])+t*(diaUTC(fechas.at(-1))-diaUTC(fechas[0]));
+  actualizarGrafica(panel,fechas.reduce((a,b)=>Math.abs(diaUTC(a)-elegido)<=Math.abs(diaUTC(b)-elegido)?a:b))
+});
+
+function detail(i){
+  const rows=i.sources.map(s=>`<div class="src"><div class="s"><div class="${s.best?'best':''}">${esc(s.store)}${s.best?(i.sources.length<2?'':s.shipping_known?' &middot; mejor precio':' &middot; la más barata, falta el envío'):''}${s.health==='fallando'?' <span class="tag">Lectura fallando</span>':s.health==='precio sospechoso'?' <span class="tag">Precio sospechoso</span>':''}</div>
+   <div class="store"><a href="${esc(urlSegura(s.url))}" target="_blank" rel="noopener">${esc(s.url.length>60?s.url.slice(0,60)+'...':s.url)}</a></div><div class="store">${s.price!=null?'Producto '+eur(s.price)+' · '+resumenTarifa(s):'Sin precio de producto'}</div>
+   <button class="ghost sm" data-a="tarifa" data-s="${s.id}">Editar tienda</button></div>
+   <div>${s.final_price!=null?eur(s.final_price):'&mdash;'}${s.in_stock===false?'<div class="store">sin stock</div>':''}</div>
+   <button class="ghost sm danger" data-a="delsrc" data-s="${s.id}" aria-label="Quitar ${esc(s.store)}">&times;</button></div>`).join('');
+  const mas=i.verdict.reasons.slice(1);
+  return `${mas.length?`<div class="panel"><b>Más detalles</b><ul>${mas.map(r=>`<li>${esc(motivo(r))}</li>`).join('')}</ul></div>`:''}${graficaHistorial(i)}<div class="panel"><b>Tiendas</b>${rows||'<div class="msg">Ninguna todav&iacute;a.</div>'}
+   <div class="acts"><button class="ghost sm" data-a="addsrc">Añadir otra tienda</button></div>
+   <details class="buscar"><summary>Buscar este producto en otras tiendas</summary>
+    <div class="links" data-r="links"><a href="#" data-a="search">Ver buscadores</a></div>
+    ${i.gtin?`<p class="store">O búscalo por su código de barras, ${esc(i.gtin)}:</p>`:''}
+    <div class="links">${(i.match_links||[]).map(l=>`<a href="${esc(urlSegura(l.url))}" target="_blank" rel="noopener">${esc(l.site)}</a>`).join('')}</div>
+    <p class="store">Cuando lo encuentres, copia su enlace y pulsa «Añadir otra tienda».</p></details>
+   ${i.notes?`<div class="msg" style="margin-top:8px">Notas: ${esc(i.notes)}</div>`:''}
+   <div class="panel"><b>Compras</b>${historialCompras(i.id)}<div class="acts"><button class="ghost sm" data-a="registrar">Registrar compra</button></div></div>
+   <div class="acts"><button class="ghost sm danger" data-a="del">Quitar de la lista</button></div></div>`;
+}
+function projectsView(){
+  const ps=S.projects.map(p=>{
+    const its=S.items.filter(i=>i.project_id===p.id).sort((a,b)=>p.counted.includes(b.id)-p.counted.includes(a.id));
+    const pagado=i=>i.status==='bought'?i.bought_price:null;
+    const opcion=(k,t)=>`<button type="button" data-a="montaje" data-m="${k}" class="${p.build===k?'on':''}" aria-pressed="${p.build===k}">${t}<small>${eur(p.options[k].total)}${p.options[k].missing?` + ${p.options[k].missing} sin precio`:''}</small></button>`;
+    const selector=p.options?`<div class="store" style="margin-top:10px">Tienes una torre montada y piezas sueltas. Elige cuál cuenta:</div><div class="tabs montaje" role="group" aria-label="Qué cuenta en el total">${opcion('prebuilt','Premontado')}${opcion('parts','Por piezas')}</div>`:'';
+    const pct=p.budget?Math.min(100,Math.round(p.total/p.budget*100)):0,over=p.budget&&p.total>p.budget;
+    return `<div class="card" data-p="${p.id}"><div class="top"><div style="flex:1"><b>${esc(p.name)}</b>
+     <div class="store">${p.count} piezas &middot; total <b>${eur(p.total)}</b>${p.budget?` de ${eur(p.budget)}`:''}${p.missing?` &middot; ${p.missing} sin precio`:''}</div></div>
+     <div style="display:flex;gap:6px;flex:none"><button class="ghost sm" data-a="passist">Asistente</button><button class="ghost sm" data-a="pedit">Editar</button></div></div>
+     ${p.budget?`<div class="bar-p ${over?'over':''}"><i style="width:${pct}%"></i></div>${over?`<div class="err">Te pasas ${eur(p.total-p.budget)} del presupuesto.</div>`:`<div class="msg">Te quedan ${eur(p.budget-p.total)}${p.missing?`, pero falta el precio de ${p.missing} ${p.missing===1?'pieza':'piezas'}`:''}.</div>`}`:''}
+     ${selector}${its.map(i=>`<div class="src ${p.counted.includes(i.id)?'':'fuera'}"><div class="s"><button type="button" class="ir" data-ir="${i.id}">${esc(i.name)||'(sin nombre)'}</button><div class="store">${esc(i.verdict.label)}${p.counted.includes(i.id)?'':i.current?' &middot; no suma en el total':' &middot; sin precio'}</div></div><div>${pagado(i)?eur(pagado(i)*(i.qty||1)):i.current?eur(i.current.final_price*(i.qty||1)):'&mdash;'}</div></div>`).join('')||'<div class="msg">A&ntilde;ade piezas con + y elige este proyecto.</div>'}</div>`}).join('');
+  return ps+`<div class="row"><button class="ghost" data-a="pnew">+ Nuevo proyecto (p. ej. PC gamer)</button></div>`;
+}
+function listView(){
+  const cats=[...new Set(S.items.map(i=>i.category).filter(Boolean))];
+  $('#cats').innerHTML=cats.map(c=>`<option value="${esc(c)}">`).join('');
+  let its=S.items.filter(i=>i.id!==borrado?.id&&(!fCat||i.category===fCat)&&(!fVer||(fVer==='buy'?['COMPRAR YA','BUEN PRECIO'].includes(i.verdict.label):fVer==='wait'?i.verdict.label==='ESPERAR':i.verdict.label==='COMPRADO')));
+  const key={prio:i=>[i.priority||2,RANK[i.verdict.label]??7],verdict:i=>[RANK[i.verdict.label]??7,i.priority||2],price:i=>[i.current?i.current.final_price:1e9,0],drop:i=>[i.current?i.change_pct||0:1e9,0]}[sortBy];
+  its.sort((a,b)=>{const x=key(a),y=key(b);return x[0]-y[0]||x[1]-y[1]});
+  const chips=`<div class="chips" role="group" aria-label="Categorías"><button type="button" class="chip ${!fCat?'on':''}" data-c="" aria-pressed="${!fCat}">Todas</button>${cats.map(c=>`<button type="button" class="chip ${fCat===c?'on':''}" data-c="${esc(c)}" aria-pressed="${fCat===c}">${esc(c)}</button>`).join('')}</div>`;
+  const bar=`<div class="row filters"><select id="fv" aria-label="Filtrar por estado"><option value="">Todos</option><option value="buy" ${fVer==='buy'?'selected':''}>Para comprar</option><option value="wait" ${fVer==='wait'?'selected':''}>Esperar</option><option value="bought" ${fVer==='bought'?'selected':''}>Comprados</option></select>
+   <select id="so" aria-label="Ordenar por"><option value="verdict" ${sortBy==='verdict'?'selected':''}>Orden: mejor momento</option><option value="prio" ${sortBy==='prio'?'selected':''}>Orden: prioridad</option><option value="price" ${sortBy==='price'?'selected':''}>Orden: precio</option><option value="drop" ${sortBy==='drop'?'selected':''}>Orden: mayor bajada</option></select></div>`;
+  const buy=S.items.filter(i=>i.id!==borrado?.id&&['COMPRAR YA','BUEN PRECIO'].includes(i.verdict.label));
+  const acaba=S.items.filter(i=>i.id!==borrado?.id&&i.days_left!=null&&i.days_left<=7&&!buy.includes(i));
+  const filaAcaba=acaba.length?`<b class="sub">Se te acaba pronto</b>`+acaba.map(i=>`<button type="button" data-ir="${i.id}"><span>${esc(i.name)}</span><span>${i.days_left<=0?'agotado':i.days_left===1?'1 día':i.days_left+' días'}</span></button>`).join(''):'';
+  const head=S.items.length?`<div class="hoy ${buy.length?'si':''}"><b>${buy.length?'Hoy conviene comprar':'Hoy no hay nada que comprar con prisa'}</b>${buy.map(i=>`<button type="button" data-ir="${i.id}"><span>${esc(i.name)}<small>${esc(i.verdict.reasons[0]||'')}</small></span><span>${i.current?eur(i.current.final_price):''}</span></button>`).join('')||'<span class="store">Te aviso aquí cuando algo baje a buen precio.</span>'}${filaAcaba}</div>`:'';
+  const busca=S.items.length>5?`<input id="q" type="search" value="${esc(fTxt)}" placeholder="Buscar en mi lista" aria-label="Buscar en mi lista"><div class="empty" id="nadaBusqueda" hidden>Nada con ese nombre.</div>`:'';
+  return head+(S.items.length?busca+chips+bar:'')+(its.map(card).join('')||`<div class="empty">${S.items.length?'Nada con ese filtro.':'Tu lista est&aacute; vac&iacute;a.<br>Pulsa + y pega el enlace de un producto de HSN, MyProtein u otra tienda,<br>o a&ntilde;ade una idea (GTA 6, iPhone nuevo...) sin enlace.'}</div>`);
+}
+function render(){
+  $('#t-list').classList.toggle('on',tab==='list');$('#t-proj').classList.toggle('on',tab==='proj');$('#t-list').setAttribute('aria-selected',tab==='list');$('#t-proj').setAttribute('aria-selected',tab==='proj');
+  const pronto=S.events.filter((e,n)=>n===0||new Date(e.date)-Date.now()<60*864e5);
+  $('#events').innerHTML=tab!=='list'||!S.items.length?'':pronto.map(e=>{const t0=new Date();t0.setHours(0,0,0,0);const d=new Date(e.date+'T00:00');return `<div class="ev">${esc(e.name)} &middot; ${d.toLocaleDateString('es-ES',{day:'numeric',month:'short'})} &middot; ${(n=>n===0?'hoy':n===1?'mañana':`en ${n} días`)(Math.round((d-t0)/864e5))}</div>`}).join('');
+  // Repintar no debe quitarle el sitio a quien usa el teclado.
+  const foco=document.activeElement,ficha=foco?.closest?.('.card[data-id]')?.dataset.id,accion=foco?.dataset?.a;
+  $('#view').innerHTML=tab==='list'?listView():projectsView();
+  if(ficha&&accion)document.querySelector(`.card[data-id="${ficha}"] [data-a="${accion}"]`)?.focus({preventScroll:true});
+  if(tab==='list')aplicarBusqueda();
+}
+async function load(){const d=await api('/api/items');$('#parada').hidden=!(d.parada||d.guardado);if(!d.ok||!d.items){msg(d.parada?'':'No se pudo cargar Mi Lista. Inténtalo de nuevo.');return}if(d.items){S=d;await Promise.all(d.items.filter(i=>open.has(i.id)).map(i=>cargarDetalle(i.id,false)));render()}}
+const projOpts=sel=>'<option value="">(ninguno)</option>'+S.projects.map(p=>`<option value="${p.id}" ${String(sel)===String(p.id)?'selected':''}>${esc(p.name)}</option>`).join('');
+const nv=v=>v===''||v==null?null:v;
+// Asocia cada etiqueta con su campo para lectores de pantalla y para que tocar la etiqueta enfoque el campo.
+document.querySelectorAll('dialog label:not([for])').forEach(l=>{const c=l.nextElementSibling;if(c&&c.id&&/^(INPUT|SELECT|TEXTAREA)$/.test(c.tagName))l.htmlFor=c.id});
+
+function irA(id){
+  const buscar=()=>document.querySelector(`.card[data-id="${id}"]:not([hidden])`);
+  if(tab!=='list'){tab='list';save();render()}
+  if(!buscar()){fCat='';fVer='';fTxt='';save();render()}
+  buscar()?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});
+}
+// El buscador oculta tarjetas sin repintar: así no se pierde el foco mientras se escribe.
+let fTxt='';
+const sinTildes=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+// Cada palabra debe aparecer; sin su última letra también vale («proteína» encuentra «Protein»).
+const coincide=(texto,q)=>q.split(/\s+/).every(p=>texto.includes(p)||(p.length>5&&texto.includes(p.slice(0,-1))));
+function aplicarBusqueda(){
+  const q=sinTildes(fTxt).trim();let vistos=0;
+  document.querySelectorAll('.card[data-id]').forEach(c=>{const i=S.items.find(x=>x.id===Number(c.dataset.id));const si=!q||coincide(sinTildes([i.name,i.category,...i.sources.map(x=>x.store)].join(' ')),q);c.hidden=!si;vistos+=si});
+  const nada=$('#nadaBusqueda');if(nada)nada.hidden=!q||vistos>0;
+}
+document.addEventListener('input',e=>{if(e.target.id==='q'){fTxt=e.target.value;aplicarBusqueda()}});
+
+// --- eventos
+document.addEventListener('click',async e=>{
+  const ir=e.target.closest('[data-ir]');if(ir){irA(Number(ir.dataset.ir));return}
+  const ch=e.target.closest('.chip');if(ch){fCat=ch.dataset.c;save();render();return}
+  const t=e.target.closest('[data-a]');if(!t)return;
+  const a=t.dataset.a,cardEl=t.closest('.card'),id=cardEl?+cardEl.dataset.id:null,it=id?S.items.find(x=>x.id===id):null;
+  if(a==='detail'){if(open.has(id)){open.delete(id);render()}else{open.add(id);render();await cargarDetalle(id)}}
+  else if(a==='edit')openEdit(it);
+  else if(a==='registrar'){
+    const hoy=new Date(), fecha=[hoy.getFullYear(),String(hoy.getMonth()+1).padStart(2,'0'),String(hoy.getDate()).padStart(2,'0')].join('-');
+    $('#fCompra').reset();$('#fCompra').dataset.id=id;$('#cFecha').value=fecha;$('#cFecha').max=fecha;
+    $('#cPrecio').value=enCampo(it.current?.final_price);$('#cError').textContent='';$('#dCompra').showModal()
+  }
+  else if(a==='borrar-compra'&&confirm('¿Borrar esta compra del historial?')){
+    const r=await api(`/api/items/${id}/purchases/${t.dataset.p}`,'DELETE');
+    if(r.ok){await load();msg('Compra borrada.')}else msg(r.error||'No se pudo borrar la compra.')
+  }
+  else if(a==='seguir'){const r=await api('/api/items/'+id,'PATCH',{status:'watching'});if(!r.ok)msg(r.error||'No se pudo cambiar.');load()}
+  else if(a==='del')quitarConDeshacer(it);
+  else if(a==='deshacer')deshacerBorrado();
+  else if(a==='delsrc'){if(confirm(`¿Quitar ${it.sources.find(x=>x.id===Number(t.dataset.s))?.store||'esta tienda'}? También se borra su historial de precios y no se puede deshacer.`)){await api('/api/sources/'+t.dataset.s,'DELETE');load()}}
+  else if(a==='addsrc'||a==='tarifa'){
+    const fuente=it.sources.find(s=>s.id===Number(t.dataset.s));
+    const form=$('#fTarifa');form.reset();form.dataset.item=id;form.dataset.source=fuente?.id||'';
+    form.dataset.candidata=a==='addsrc'?'1':'';form.dataset.comprobada='';form.dataset.sesion=String(++sesionTienda);
+    $('#avisoCodigo').hidden=true;form.querySelector('[type=submit]').disabled=false;
+    form.querySelector('[type=submit]').textContent=a==='addsrc'?'Comprobar enlace':'Guardar tienda';
+    $('#tituloTarifa').textContent=fuente?'Editar tienda':'Añadir tienda';
+    $('#grupoUrl').hidden=!!fuente;$('#tUrl').required=!fuente;$('#tError').textContent='';
+    for(const [campo,selector] of Object.entries(camposTarifa))$(selector).value=campo==='coupon_code'?fuente?.[campo]??'':enCampo(fuente?.[campo]);
+    $('#tExtra').open=!!fuente;$('#dTarifa').showModal()
+  }
+  else if(a==='search'){e.preventDefault();const r=window.nube?await nube(`/api/items/${id}/search`):await fetch(`/api/items/${id}/search`).then(x=>x.json());if(!Array.isArray(r))return;cardEl.querySelector('[data-r=links]').innerHTML=r.map(x=>`<a href="${esc(urlSegura(x.url))}" target="_blank" rel="noopener">${esc(x.site)}</a>`).join('')}
+  else if(a==='montaje'){const r=await api('/api/projects/'+t.closest('[data-p]').dataset.p,'PATCH',{build:t.dataset.m});if(!r.ok)msg(r.error||'No se pudo cambiar.');load()}
+  else if(a==='pnew')abrirProyecto(null);
+  else if(a==='aask'||a==='aexplain'){const q=a==='aexplain'?'Explícame este plan en pocas frases y dime qué es lo más importante a vigilar.':($('#as_q').value||'').trim();if(!q)return;const box=$('#as_ai');t.disabled=true;box.textContent='Pensando… (en un PC modesto puede tardar un minuto)';const r=await api(`/api/projects/${asId}/assistant/ask`,'POST',{question:q});t.disabled=false;box.textContent=r.error?('⚠ '+r.error):r.answer}
+  else if(a==='passist'){openAssist(+t.closest('[data-p]').dataset.p)}
+  else if(a==='aapply'){if(!confirm('Pondrá en tu lista los precios objetivo de este plan, también en los productos que ya tenían uno, y añadirá las piezas que falten. ¿Aplicarlos?'))return;t.disabled=true;const r=await api(`/api/projects/${asId}/assistant/apply`,'POST');t.disabled=false;const r2=await api(`/api/projects/${asId}/assistant`);if(r2.plan)renderPlan(r2.plan);const m=$('#as_msg');if(m)m.textContent=r.error||(r.created||r.updated?`Hecho. Piezas nuevas en tu lista: ${r.created}. Precios objetivo cambiados: ${r.updated}.`:'Tu lista ya tenía estos precios objetivo.');load()}
+  else if(a==='pedit')abrirProyecto(S.projects.find(x=>x.id===+t.closest('[data-p]').dataset.p));
+});
+document.addEventListener('change',e=>{if(e.target.id==='fv'){fVer=e.target.value;render()}if(e.target.id==='so'){sortBy=e.target.value;save();render()}});
+$('#t-list').onclick=()=>{tab='list';save();render()};$('#t-proj').onclick=()=>{tab='proj';save();render()};
+
+// --- proyectos
+let proyectoId=null;
+function abrirProyecto(p){
+  proyectoId=p?p.id:null;$('#pTitulo').textContent=p?'Editar proyecto':'Nuevo proyecto';
+  $('#pNombre').value=p?p.name:'';$('#pPresupuesto').value=enCampo(p?.budget);$('#pError').textContent='';
+  $('#pZonaBorrar').hidden=!p;$('#dProyecto').showModal();
+}
+$('#pCancelar').onclick=()=>$('#dProyecto').close();
+$('#fProyecto').onsubmit=async e=>{
+  e.preventDefault();
+  let budget;try{budget=dinero('#pPresupuesto')}catch(x){$('#pError').textContent=x.message;return}
+  const r=await api('/api/projects'+(proyectoId?'/'+proyectoId:''),proyectoId?'PATCH':'POST',{name:$('#pNombre').value,budget});
+  if(!r.ok){$('#pError').textContent=r.error||'No se pudo guardar. Inténtalo de nuevo.';return}
+  $('#dProyecto').close();load();
+};
+$('#pBorrar').onclick=async()=>{
+  if(!confirm('¿Borrar el proyecto? Los productos se quedan en la lista.'))return;
+  const r=await api('/api/projects/'+proyectoId,'DELETE');
+  if(!r.ok){$('#pError').textContent=r.error||'No se pudo borrar.';return}
+  $('#dProyecto').close();load();
+};
+
+// --- anadir
+const syncKind=()=>{const k=$('#a_kind').value;$('#a_supply').style.display=$('#a_lb').style.display=k==='recurring'?'':'none';$('#a_rel').style.display=(k==='launch'||k==='event')?'':'none'};
+$('#a_kind').onchange=syncKind;
+for(const s of ['#a_lbd','#e_lbd'])$(s).max=new Date().toLocaleDateString('sv-SE');
+// Si cambias las respuestas, el plan de abajo deja de valer: hay que recalcularlo antes de aplicarlo.
+$('#fAssist').addEventListener('input',e=>{if(!e.target.closest('#as_out')&&$('#as_out').innerHTML)$('#as_out').innerHTML='<div class="msg">Has cambiado los datos: pulsa Calcular para ver el plan nuevo.</div>'});
+$('#fab').onclick=()=>{$('#fAdd').reset();$('#a_err').textContent='';$('#a_proj').innerHTML=projOpts('');syncKind();$('#dAdd').showModal()};
+$('#a_cancel').onclick=()=>$('#dAdd').close();
+$('#fAdd').onsubmit=async e=>{e.preventDefault();
+  let objetivo,url;try{url=enlace('#a_url');objetivo=dinero('#a_target')}catch(x){$('#a_err').textContent=x.message;return}
+  const nombre=$('#a_name').value.trim(),igual=nombre&&S.items.find(i=>(i.name||'').trim().toLowerCase()===nombre.toLowerCase());
+  if(igual&&!confirm(`Ya tienes «${igual.name}» en la lista. ¿Añadir otro igual?`))return;
+  const b={url,name:$('#a_name').value.trim(),kind:$('#a_kind').value,category:$('#a_cat').value.trim(),target_price:objetivo,priority:+$('#a_prio').value,supply_days:parseInt($('#a_sd').value)||null,last_bought:nv($('#a_lbd').value),release_date:nv($('#a_reld').value),deadline:nv($('#a_dl').value),project_id:nv($('#a_proj').value)};
+  $('#a_ok').disabled=true;msg('Leyendo el producto... (HSN puede tardar unos segundos)');
+  const r=await api('/api/items','POST',b);$('#a_ok').disabled=false;
+  if(r.error){$('#a_err').textContent=r.error;msg('');return}$('#a_err').textContent='';$('#dAdd').close();await load();irA(r.item.id);msg(r.pendiente?`Añadido: ${r.item.name}. El precio aparecerá en una hora o dos.`:r.ok?`Añadido: ${r.item.name||'producto'}.`:`Añadido, pero ${r.item.store||'la tienda'} no me deja leer el precio. Lo reintentaré; mientras, revisa el nombre en Editar.`)};
+
+// --- editar
+let editId=null;
+const piezasPC={cpu:['Procesador','socket','watts'],board:['Placa base','socket','ddr'],ram:['RAM','ddr'],gpu:['Gráfica','watts','gpu_mm'],psu:['Fuente','watts'],case:['Caja','case_mm']};
+const nombresPC={socket:'Socket (por ejemplo AM5)',ddr:'Tipo de memoria',watts:'Potencia en vatios (consumo máximo o capacidad de la fuente)',gpu_mm:'Longitud de la gráfica (mm)',case_mm:'Espacio para la gráfica en la caja (mm)'};
+function camposSeleccionados(){
+ const rol=$('#e_role').value;
+ return Object.hasOwn(piezasPC,rol)?piezasPC[rol].slice(1):[];
+}
+function camposPC(i){
+ const campos=camposSeleccionados();
+ $('#camposPieza').innerHTML=campos.map(k=>`<label for="pc_${k}">${esc(nombresPC[k])}</label>`+(k==='ddr'?'<select id="pc_ddr"><option value="">Sin verificar</option><option>DDR4</option><option>DDR5</option></select>':`<input id="pc_${k}" ${k==='socket'?'maxlength="16"':'type="number" min="1" max="5000" step="1"'}>`)).join('');
+ campos.forEach(k=>$('#pc_'+k).value=i[k]??'');
+}
+function datosPC(){return Object.fromEntries(camposSeleccionados().map(k=>[k,nv($('#pc_'+k).value)]))}
+function openEdit(i){editId=i.id;$('#e_role').innerHTML='<option value="">Sin asignar</option>'+Object.entries(piezasPC).map(([k,v])=>`<option value="${k}">${esc(v[0])}</option>`).join('');
+ if(i.role&&!Object.hasOwn(piezasPC,i.role))$('#e_role').add(new Option(i.role,i.role));
+ $('#e_role').value=i.role||'';camposPC(i);$('#e_role').onchange=()=>camposPC({});$('#e_title').textContent=i.name||'Editar';$('#e_name').value=i.name||'';$('#e_kind').value=i.kind;$('#e_cat').value=i.category||'';$('#e_err').textContent='';$('#e_target').value=enCampo(i.target_price);$('#e_prio').value=i.priority||2;$('#e_sd').value=i.supply_days||'';$('#e_lbd').value=i.last_bought||'';$('#e_reld').value=i.release_date||'';$('#e_dl').value=i.deadline||'';$('#e_qty').value=i.qty||1;$('#e_proj').innerHTML=projOpts(i.project_id||'');$('#e_notes').value=i.notes||'';$('#dEdit').showModal()}
+$('#e_cancel').onclick=()=>$('#dEdit').close();
+$('#fEdit').onsubmit=async e=>{e.preventDefault();
+  let objetivo;try{objetivo=dinero('#e_target')}catch(x){$('#e_err').textContent=x.message;return}
+  const r=await api('/api/items/'+editId,'PATCH',{name:$('#e_name').value,kind:$('#e_kind').value,category:$('#e_cat').value,target_price:objetivo,priority:+$('#e_prio').value,supply_days:nv($('#e_sd').value),last_bought:nv($('#e_lbd').value),release_date:nv($('#e_reld').value),deadline:nv($('#e_dl').value),qty:+$('#e_qty').value||1,project_id:nv($('#e_proj').value),role:nv($('#e_role').value),...datosPC(),notes:$('#e_notes').value});if(!r.ok){$('#e_err').textContent=r.error||'No se pudo guardar. Inténtalo de nuevo.';return}$('#e_err').textContent='';$('#dEdit').close();load()};
+
+// Un doble toque en Guardar no debe guardar dos veces.
+for(const s of ['#fProyecto','#fEdit']){const f=$(s),guardar=f.onsubmit;f.onsubmit=async e=>{e.preventDefault();if(f.dataset.ocupado)return;f.dataset.ocupado='1';try{await guardar(e)}finally{delete f.dataset.ocupado}}}
+// El botón Atrás del móvil cierra la ventana abierta en vez de salir de la app.
+history.scrollRestoration='manual';  // si no, al cerrar una ventana la página saltaría a donde estaba
+const abrirVentana=HTMLDialogElement.prototype.showModal;
+HTMLDialogElement.prototype.showModal=function(){if(this.open)return;abrirVentana.call(this);history.pushState({ventana:this.id},'')};
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',()=>{if(history.state?.ventana===d.id)history.back()}));
+addEventListener('popstate',()=>document.querySelectorAll('dialog[open]').forEach(d=>{if(history.state?.ventana!==d.id)d.close()}));
+// Al volver a la app se ponen al día los datos, salvo que estés a medias de algo.
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!document.querySelector('dialog[open]')&&document.activeElement?.id!=='q'&&!$('#ref').disabled)load()});
+$('#reintentar').onclick=load;
+
+// --- actualizar y menu
+function estadoCarga(texto){
+  $('#ref').disabled=Boolean(texto);
+  $('#view').setAttribute('aria-busy',String(Boolean(texto)));
+  if(texto)msg(texto);
+}
+$('#ref').onclick=async()=>{
+  estadoCarga('Actualizando precios…');
+  try{
+    let s=await api('/api/refresh','POST');
+    while(s.ok&&s.running){
+      msg(`Actualizando precios: ${s.done} de ${s.total}.`);
+      await new Promise(resolve=>setTimeout(resolve,1500));
+      s=await api('/api/refresh');
+    }
+    if(s.parada||s.guardado){msg('');$('#parada').hidden=false;scrollTo(0,0);return}
+    if(!s.ok||typeof s.running!=='boolean')throw Error();
+    msg(s.pedido&&s.total?'Hecho. Los precios nuevos llegarán en una hora o dos.':s.failed?.length?`Leídos ${s.total-s.failed.length} de ${s.total} precios. No pude leer: ${[...new Set(s.failed)].join(', ')}. Lo reintentaré más tarde.`:s.total?'Precios actualizados.':'No hay tiendas que leer: añade el enlace de algún producto.');await load();
+  }catch{msg('No se pudo comprobar la actualización. Inténtalo de nuevo.')}
+  finally{estadoCarga('')}
+};
+$('#menu').onclick=()=>{$('#m_info').textContent=S.aviso_menu||(S.weekly_notify?'Resumen semanal activado. Se envían nombres y precios al servidor de ntfy.':S.notify?'Avisos al móvil: activados.':'Avisos al móvil: desactivados. Los pasos para activarlos están en la guía GUIA_MOVIL, en la carpeta docs de Mi Lista.');$('#dMenu').showModal()};
+$('#m_close').onclick=()=>$('#dMenu').close();
+if($('#m_test'))$('#m_test').onclick=async()=>{const r=await api('/api/notify/test','POST');$('#m_info').textContent=r.ok?'Aviso enviado: mira tu móvil.':(r.error||'No se pudo enviar.')};
+const camposTarifa={shipping_cost:'#tCoste',free_shipping_from:'#tGratis',coupon_code:'#tCodigo',coupon_percent:'#tPct',coupon_fixed:'#tFijo'};
+let sesionTienda=0;
+$('#tUrl').addEventListener('input',()=>{
+  const form=$('#fTarifa');
+  if(form.dataset.candidata){form.dataset.comprobada='';$('#avisoCodigo').hidden=true;form.querySelector('[type=submit]').textContent='Comprobar enlace'}
+});
+$('#tCancelar').onclick=()=>$('#dTarifa').close();
+$('#fTarifa').onsubmit=async e=>{
+  e.preventDefault();const {item,source}=e.target.dataset, boton=e.submitter;
+  const datos={};
+  try{for(const [campo,selector] of Object.entries(camposTarifa))datos[campo]=campo==='coupon_code'?$(selector).value.trim()||null:dinero(selector)}
+  catch(x){$('#tError').textContent=x.message;return}
+  if(datos.coupon_fixed!==null&&datos.coupon_percent!==null){$('#tError').textContent='Elige solo un tipo de descuento.';return}
+  const suPrecio=S.items.find(i=>i.id===Number(item))?.sources.find(x=>x.id===Number(source))?.price;
+  if(datos.coupon_percent>=100||(suPrecio&&datos.coupon_fixed>=suPrecio)){$('#tError').textContent='Ese descuento deja el precio en 0 €. Revisa el importe.';return}
+  try{if(!source)datos.url=enlace('#tUrl')}catch(x){$('#tError').textContent=x.message;return}
+  const sesion=e.target.dataset.sesion, candidata=!!e.target.dataset.candidata;
+  boton.disabled=true;
+  try{
+    if(candidata&&e.target.dataset.comprobada!==datos.url){
+      const r=await api(`/api/items/${item}/matches/check`,'POST',{url:datos.url});
+      if(sesion!==$('#fTarifa').dataset.sesion||datos.url!==enlace('#tUrl'))return;
+      if(!r.ok){$('#tError').textContent=r.error||'No se pudo comprobar el enlace.';return}
+      const prod=S.items.find(i=>i.id===Number(item)),ahora=prod?.current?.price,raro=r.price&&ahora&&(r.price<ahora*.6||r.price>ahora*1.7);
+      const dice=r.matches?'✓ Es el mismo producto: coincide el código de barras.'
+        :r.different?'⚠ Parece OTRO producto: su código de barras es distinto. Puede ser otra talla, color o tamaño.'
+        :r.luego?'Comprueba que es el mismo producto. Leeré su precio en una hora o dos.'
+        :!r.read?'⚠ No he podido leer el precio de esa página. Puede que la tienda no lo permita.'
+        :'Comprueba tú que es el mismo: la tienda no da un código de barras para compararlo.';
+      $('#avisoCodigo').innerHTML=(r.name?`<b>${esc(r.name)}</b><br>`:'')+(r.price?`${eur(r.price)}<br>`:'')+esc(dice)+(raro&&!r.matches?`<br>⚠ El precio es muy distinto del que tienes ahora (${eur(ahora)}).`:'')+`<br><span class="store">Tu producto: ${esc(prod?.name)}</span>`;
+      $('#avisoCodigo').hidden=false;$('#tError').textContent='';$('#fTarifa').dataset.comprobada=datos.url;
+      boton.textContent=r.matches?'Añadir tienda':r.luego?'Es el mismo, añadir':r.different||!r.read||raro?'Añadir de todos modos':'Es el mismo, añadir';return
+    }
+    if(candidata)datos.confirm=true;
+    const r=await api(candidata?`/api/items/${item}/matches/confirm`:source?'/api/sources/'+source:`/api/items/${item}/sources`,source?'PATCH':'POST',datos);
+    if(r.error){$('#tError').textContent=r.error;return}
+    $('#dTarifa').close();const soloCodigo=datos.coupon_code&&!datos.coupon_percent&&!datos.coupon_fixed;
+    msg(r.pendiente&&!soloCodigo?'Tienda guardada. Su precio aparecerá en una hora o dos.':r.ok?(soloCodigo?'Tienda guardada. El cupón aún no baja el precio: escribe también cuánto descuenta.':'Tienda guardada.'):'Tienda añadida, pero no se pudo leer el precio.');await load()
+  }catch{ $('#tError').textContent='No se pudo confirmar el cambio. Revisa la tienda antes de repetir.' }
+  finally{boton.disabled=false}
+};
+$('#cCancelar').onclick=()=>$('#dCompra').close();
+$('#fCompra').onsubmit=async e=>{
+  e.preventDefault();const id=e.target.dataset.id, boton=e.submitter;
+  let precio;try{precio=dinero('#cPrecio')}catch(x){$('#cError').textContent=x.message;return}
+  boton.disabled=true;
+  try{
+    const r=await api(`/api/items/${id}/purchases`,'POST',{date:$('#cFecha').value,price:precio,store:$('#cTienda').value,note:$('#cNota').value});
+    if(!r.ok){$('#cError').textContent=r.error||'No se pudo guardar la compra.';return}
+    $('#dCompra').close();await load();irA(Number(id));msg('Compra guardada.')
+  }catch{ $('#cError').textContent='Comprueba la conexión y revisa el historial antes de repetir.' }
+  finally{boton.disabled=false}
+};
+$('#m_csv').onclick=()=>{window.nube?nube.descargar('csv').catch(()=>{$('#m_info').textContent='No se pudo descargar.'}):location.href='/api/export/csv'};
+$('#m_exp').onclick=()=>{window.nube?nube.descargar('copia').catch(()=>{$('#m_info').textContent='No se pudo descargar.'}):location.href='/api/export'};
+$('#m_imp').onclick=()=>$('#m_file').click();
+$('#m_file').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(!confirm('Esto REEMPLAZA toda tu lista actual por la de la copia. ¿Continuar?')){e.target.value='';return}
+  try{const j=JSON.parse(await f.text());const r=await api('/api/import','POST',{...j,confirm:true});$('#m_info').textContent=r.ok?'Copia restaurada.':(r.error||'Error');load()}catch(x){$('#m_info').textContent='Archivo no válido.'}finally{e.target.value=''}};
+
+// --- asistente de proyecto (reglas, sin IA)
+let asId=null;
+const fmtEur=n=>eur(Math.round(n));
+async function openAssist(pid){
+  asId=pid;const p=S.projects.find(x=>x.id===pid);$('#as_name').textContent=p?p.name:'';$('#as_out').innerHTML='';
+  const r=await api(`/api/projects/${pid}/assistant`);if(r.parada){$('#parada').hidden=false;scrollTo(0,0);return}
+  try{S.llm=await api('/api/llm/status')}catch(e){S.llm=null}
+  const a=r.answers||{budget:(p&&p.budget)||'',res:'1080p',scope:'all',mode:'prebuilt'};
+  $('#as_budget').value=enCampo(a.budget);$('#as_res').value=a.res;$('#as_scope').value=a.scope;$('#as_mode').value=a.mode;
+  $('#dAssist').showModal();if(r.plan)renderPlan(r.plan);
+}
+$('#as_close').onclick=()=>$('#dAssist').close();
+$('#fAssist').onsubmit=async e=>{e.preventDefault();
+  let budget;try{budget=dinero('#as_budget')}catch(x){$('#as_out').innerHTML=`<div class="err">${esc(x.message)}</div>`;return}
+  const b={budget,res:$('#as_res').value,scope:$('#as_scope').value,mode:$('#as_mode').value};
+  $('#as_go').disabled=true;const r=await api(`/api/projects/${asId}/assistant`,'POST',b);$('#as_go').disabled=false;
+  if(r.error){$('#as_out').innerHTML=`<div class="err">${esc(r.error)}</div>`;return}
+  renderPlan(r.plan);load()};
+function renderPlan(pl){
+  const fitTxt={ok:'Dentro del presupuesto',justo:'Algo por encima',caro:'Por encima','sin precio':'Sin precio'};
+  const fitTone={ok:'green',justo:'amber',caro:'amber','sin precio':'gray'};
+  const t=pl.totals;let h='';
+  h+=`<div class="panel"><b>Reparto de ${fmtEur(pl.budget)}</b>`+pl.split.map(s=>`<div class="src"><div class="s">${esc(s.label)}</div><div>${fmtEur(s.amount)} <span class="store">${s.pct}%</span></div></div><div class="bar-p"><i style="width:${s.pct}%"></i></div>`).join('')+`</div>`;
+  h+=`<div class="panel"><b>Gr&aacute;fica recomendada</b><div style="margin-top:4px">${esc(pl.gpu.label)}</div><div class="store">Fuente &ge; ${pl.gpu.psu} W &middot; m&iacute;nimo para esta resoluci&oacute;n: ${esc(pl.gpu.min_label)}</div></div>`;
+  if(pl.candidates.length)h+=`<div class="panel"><b>Tus candidatas</b>`+pl.candidates.map(c=>`<div style="padding:10px 0;border-top:.5px solid var(--sep)"><div class="top"><div style="flex:1;font-weight:600;overflow-wrap:anywhere">${esc(c.name)}</div><span class="badge ${fitTone[c.fit]}">${fitTxt[c.fit]}</span></div><div class="store">${c.price!=null?fmtEur(c.price):'sin precio'}</div><ul>${c.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></div>`).join('')+`</div>`;
+  if(pl.parts.length)h+=`<div class="panel"><b>Reparto de la torre por piezas</b>`+pl.parts.map(p=>`<div class="src"><div class="s">${esc(p.label)}<div class="store">${esc(p.hint)}</div></div><div>${fmtEur(p.amount)}</div></div>`).join('')+`</div>`;
+  h+=pl.warnings.map(w=>`<div class="panel" style="background:var(--obg);color:var(--orange);font-size:14px">${esc(w)}</div>`).join('');
+  if(pl.compatibilidad?.length)h+=`<div class="panel"><b>Compatibilidad de las piezas</b><ul>${pl.compatibilidad.map(c=>`<li${/: Incompatible\./.test(c)?' class="mal"':''}>${esc(c)}</li>`).join('')}</ul></div>`;
+  if(pl.checklist.length)h+=`<div class="panel"><b>Antes de comprar</b><ul>${pl.checklist.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>`;
+  h+=`<div class="panel"><b>Con los precios de ahora</b><div style="margin-top:4px">${fmtEur(t.known)} de ${fmtEur(t.budget)} &middot; ${!t.known?'aún no hay precios':t.gap>=0?'te sobran '+fmtEur(t.gap):'te pasas '+fmtEur(-t.gap)}${t.missing?` &middot; ${t.missing} sin precio`:''}</div></div>`;
+  h+=`<div class="row" style="margin-top:12px"><button type="button" class="ghost" data-a="aapply">Aplicar objetivos a mi lista</button></div><div class="msg" id="as_msg" style="text-align:center"></div>`;
+  const L=S.llm;
+  if(L&&L.enabled&&L.reachable&&L.has_model){
+    h+=`<div class="panel"><b>Preg&uacute;ntale a la IA</b><div class="msg">Modelo ${esc(L.model)} (${L.provider==='api'?'API de '+esc(L.host):'Ollama'}). Solo usa los datos de este plan y puede equivocarse: comprueba siempre en la tienda.${L.provider==='api'?' Los datos de este plan (presupuesto y productos) se env&iacute;an a '+esc(L.host)+'.':''}</div>
+      <div class="row"><input id="as_q" placeholder="Ej. &iquest;Qu&eacute; torre me conviene y por qu&eacute;?" maxlength="500"><button type="button" class="ghost" data-a="aask">Preguntar</button></div>
+      <div class="row" style="margin-top:8px"><button type="button" class="ghost sm" data-a="aexplain">Expl&iacute;came el plan</button></div>
+      <div id="as_ai" style="margin-top:10px;font-size:15px;white-space:pre-wrap"></div></div>`;
+  }else{
+    h+=`<div class="panel"><b>IA (opcional)</b><div class="msg">${esc(L&&L.hint?L.hint:'La IA es opcional y está apagada. Todo lo demás funciona igual sin ella.')}</div></div>`;
+  }
+  $('#as_out').innerHTML=h;
+}
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+estadoCarga('Cargando Mi Lista…');
+load().then(()=>{if($('#msg').textContent==='Cargando Mi Lista…')msg('')}).catch(()=>msg('No se pudo cargar Mi Lista.')).finally(()=>estadoCarga(''));
+</script>
+</body>
+</html>
