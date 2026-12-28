@@ -4,8 +4,8 @@
   "description": "Lista de deseos con seguimiento de precios y veredicto comprar/esperar",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
+  "background_color": "#f2f2f7",
+  "theme_color": "#f2f2f7",
   "icons": [
     {
       "src": "./icon.svg",

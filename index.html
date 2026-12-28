@@ -16,7 +16,7 @@
 <style>
 :root{
   --bg:#f2f2f7;--card:#ffffff;--tx:#000;--mut:#626269;--sep:rgba(60,60,67,.14);--fill:rgba(118,118,128,.12);
-  --azul-interactivo:#0063ce;--azul-decorativo:#007aff;--green:#17692c;--orange:#a82b00;--red:#b8000f;--gray:#636366;
+  --azul-interactivo:#005fc4;--azul-decorativo:#007aff;--green:#17692c;--orange:#a82b00;--red:#b8000f;--gray:#636366;
   --gbg:rgba(52,199,89,.16);--obg:rgba(255,149,0,.18);--bbg:rgba(0,122,255,.13);--grbg:rgba(118,118,128,.16);
   --bar:rgba(242,242,247,.78);--seg:#fff;--shadow:0 1px 2px rgba(0,0,0,.04),0 4px 14px rgba(0,0,0,.04);
 }
@@ -134,8 +134,8 @@ button:focus-visible{outline:3px solid var(--azul-interactivo);outline-offset:2p
 .parada{background:var(--obg);border-radius:14px;padding:12px 16px;margin:8px 0;font-size:14px}.parada button{display:block;min-height:44px;color:var(--azul-interactivo);font-weight:600}
 li.mal{color:var(--red);font-weight:600}
 @media(max-width:300px){.src{flex-wrap:wrap}.card>.top>div{min-width:0;flex-basis:100%!important}.card>.top>.img{flex:none!important}.src .s{flex-basis:100%}.name{hyphens:auto}.badge{white-space:normal}.filters,.card>.acts{flex-wrap:wrap!important}.price{font-size:22px}.top,.bar{flex-wrap:wrap}.grid{grid-template-columns:1fr}}
-.src.fuera{opacity:.72}.montaje small{display:block;font-weight:400;font-size:12px}
-.card{scroll-margin-top:72px}
+.src.fuera .ir,.src.fuera>div:last-child{color:var(--mut)}.montaje small{display:block;font-weight:400;font-size:12px}
+.card{scroll-margin-top:72px;overflow-wrap:anywhere}#msg,.tag{overflow-wrap:anywhere;min-width:0}
 #msg:not(:empty){position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:4;background:var(--card);color:var(--tx);border-radius:12px;padding:10px 14px;margin:6px 0;box-shadow:var(--shadow)}
 .porque{margin:10px 0 0;font-size:15px}
 .img.vacia{display:grid;place-items:center;font-size:24px;font-weight:600;color:var(--gray)}
@@ -149,8 +149,19 @@ li.mal{color:var(--red);font-weight:600}
 [hidden]{display:none!important}
 #pZonaBorrar{margin-top:10px}#fProyecto .row{margin-top:14px}
 @media(max-width:480px){.card>.acts{flex-wrap:nowrap;gap:6px}.card>.acts>*{flex:1 1 auto;padding:8px 6px;font-size:14px;white-space:nowrap}}
+.hoy.si{background:var(--card)}.hoy.si>b:first-child{color:var(--green)}
+.panel .panel{background:none;padding:12px 0 0;border-top:.5px solid var(--sep);border-radius:0}
+.src [data-a=tarifa]{margin-top:8px}.src [data-a=delsrc]{font-size:22px}
+.src a{display:inline-block;padding:12px 0}
+.graf .serie,.filters select{min-height:44px}.filters #so{flex-grow:1.6}
+details.err summary{min-height:44px;padding:12px 0}
+dialog .row button.danger{color:var(--red)}
+.grid>*{min-width:0}
+@media(max-width:360px){.card>.acts{flex-wrap:wrap}}
+@media(prefers-color-scheme:dark){dialog{background:#1c1c1e}dialog .panel{background:#2c2c2e}dialog .row button.danger{color:#ff6961}}
+@media(prefers-reduced-motion:reduce){dialog[open]{animation:none}}
 .avisoCodigo{font-size:14px;color:var(--tx);background:var(--card);border-radius:8px;padding:8px 10px}
-#entrar{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:24px;overflow:auto}
+#entrar{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border-radius:0;animation:none;background:var(--bg);display:grid;place-items:center;padding:24px;overflow:auto}#entrar::before{display:none}
 #entrar form{width:100%;max-width:360px}#entrar button{width:100%;margin-top:18px;min-height:48px;border-radius:12px;background:#0063d1;color:#fff;font-weight:600}#entrar button[type=button]{background:none;color:var(--azul-interactivo);margin-top:4px;font-weight:400}
 </style>
 <script src="./config.js"></script>
@@ -160,9 +171,9 @@ li.mal{color:var(--red);font-weight:600}
 <body>
 <div class="wrap">
   <header><div class="bar"><button class="plain" id="ref">Actualizar</button><div class="r"><button class="circ" id="menu" aria-label="Opciones">&#8943;</button><button class="circ pri" id="fab" aria-label="A&ntilde;adir">+</button></div></div><h1>Mi Lista</h1></header>
-  <div id="parada" class="parada" role="alert" hidden><b>Sin conexión</b><br>Ves lo último guardado en este aparato. <button type="button" id="reintentar">Reintentar</button></div>
+  <div id="parada" class="parada" role="alert" hidden><b>No puedo conectar ahora</b><br>Ves lo último guardado en este aparato. <button type="button" id="reintentar">Reintentar</button></div>
   <div id="msg" class="msg" role="status" aria-live="polite"></div>
-  <div class="tabs" role="tablist"><button id="t-list" class="on" role="tab" aria-selected="true">Mi lista</button><button id="t-proj" role="tab" aria-selected="false">Proyectos</button></div>
+  <div class="tabs" role="group" aria-label="Qué ver"><button id="t-list" class="on" aria-pressed="true">Mi lista</button><button id="t-proj" aria-pressed="false">Proyectos</button></div>
   <div id="events" class="events"></div>
   <div id="view" aria-busy="true"></div>
 </div>
@@ -171,7 +182,7 @@ li.mal{color:var(--red);font-weight:600}
 
 <dialog id="dProyecto"><form id="fProyecto">
   <b id="pTitulo">Nuevo proyecto</b>
-  <label for="pNombre">Nombre</label><input id="pNombre" maxlength="300" placeholder="Ej. PC gamer" required>
+  <label for="pNombre">Nombre</label><input id="pNombre" maxlength="200" placeholder="Ej. PC gamer" required>
   <label for="pPresupuesto">Presupuesto en € (opcional)</label><input id="pPresupuesto" type="text" inputmode="decimal" autocomplete="off">
   <div class="err" id="pError" role="alert"></div>
   <div class="row"><button type="button" id="pCancelar">Cancelar</button><button type="submit">Guardar</button></div>
@@ -225,7 +236,7 @@ li.mal{color:var(--red);font-weight:600}
 
 <dialog id="dAssist"><form method="dialog" id="fAssist">
   <b>Asistente &middot; <span id="as_name"></span></b>
-  <div class="msg" style="text-align:center">Son reglas de montaje, no una IA: reparte tu presupuesto y revisa tus candidatas. Los precios salen de las tiendas.</div>
+  <div class="msg" style="text-align:center">Solo para montar un ordenador. Son reglas, no una IA: reparte tu presupuesto y revisa tus candidatas. Los precios salen de las tiendas.</div>
   <div class="grid">
     <div><label>Presupuesto (&euro;)</label><input id="as_budget" type="text" inputmode="decimal" autocomplete="off" required></div>
     <div><label>Resoluci&oacute;n</label><select id="as_res"><option value="1080p">1080p (Full HD)</option><option value="1440p">1440p (QHD)</option><option value="4k">4K</option></select></div>
@@ -302,9 +313,14 @@ function enlace(sel){
   if(/^[\w-]+(\.[\w-]+)+([/?]\S*)?$/.test(t))return 'https://'+t;
   $(sel).focus();throw Error('Eso no parece un enlace. En la página del producto, copia la dirección de la barra de arriba y pégala aquí.');
 }
+// Dos enlaces que solo se diferencian en «www.» o en marcas de publicidad son la misma página. Lo demás puede ser la talla o el sabor.
+function mismaPagina(u){
+  try{const x=new URL(u),amazon=/(^|\.)amazon\./.test(x.hostname);for(const k of [...x.searchParams.keys()])if(/^(utm_.*|fbclid|gclid)$/i.test(k)||amazon&&/^(tag|ref|ref_)$/.test(k))x.searchParams.delete(k);
+    return x.hostname.replace(/^www\./,'')+x.pathname.replace(/\/$/,'')+x.search}catch{return u}
+}
 const enCampo=n=>n==null||n===''?'':String(n).replace('.',',');
 const PRIO={1:'Alta',2:'Media',3:'Baja'};
-const RANK={'COMPRAR YA':0,'BUEN PRECIO':1,'NORMAL':2,'ESPERAR':3,'RECOPILANDO':4,'EN ESPERA':5,'SIN STOCK':5,'SIN VERIFICAR':6,'SIN DATOS':6,'COMPRADO':9};
+const RANK={'COMPRAR YA':0,'BUEN PRECIO':1,'NORMAL':2,'ESPERAR':3,'RECOPILANDO':4,'EN ESPERA':5,'SIN STOCK':5,'PENDIENTE':5,'SIN VERIFICAR':6,'SIN DATOS':6,'COMPRADO':9};
 let S={items:[],projects:[],events:[],notify:false},tab='list',fCat='',fVer='',sortBy='verdict',open=new Set();
 try{tab=localStorage.getItem('tab')||'list';fCat=localStorage.getItem('fCat')||'';sortBy=localStorage.getItem('orden')||'verdict'}catch(e){}
 const save=()=>{try{localStorage.setItem('tab',tab);localStorage.setItem('fCat',fCat);localStorage.setItem('orden',sortBy)}catch(e){}};
@@ -340,6 +356,8 @@ function avisoErrores(errs){
   return `<details class="err"><summary>${esc(errorAmigable(errs[0]))}${errs.length>1?` (+${errs.length-1} más)`:''}</summary>${errs.map(e=>`<div class="det">${esc(e)}</div>`).join('')}</details>`;
 }
 const motivo=r=>String(r).replace(/(\d+)\.(\d{2}) EUR/g,(m,a,b)=>eur(Number(a+'.'+b))).replace(/dia\(s\)/g,'día(s)');
+const inicial=n=>([...(n||'').trim()][0]||'?').toUpperCase();
+function sinFoto(img){const d=document.createElement('div');d.className='img vacia';d.setAttribute('aria-hidden','true');d.textContent=img.dataset.ini;img.replaceWith(d)}
 function card(i){
   const c=i.current,v=i.verdict,isOpen=open.has(i.id);
   const chg=i.change_pct?`<span class="chg ${i.change_pct<0?'dn':'up'}">${i.change_pct<0?'&#9660;':'&#9650;'} ${Math.abs(i.change_pct).toLocaleString('es-ES')} %</span>`:'';
@@ -352,7 +370,7 @@ function card(i){
   const best=c?i.sources.find(s=>s.best):null;
   const sinEnvio=best&&!best.shipping_known?' &middot; envío sin incluir':'';
   return `<div class="card" data-id="${i.id}">
-   <div class="top">${i.image?`<img class="img" src="${esc(i.image)}" loading="lazy" referrerpolicy="no-referrer" alt="" onerror="this.style.visibility='hidden'">`:`<div class="img vacia" aria-hidden="true">${esc((i.name||'?').trim()[0].toUpperCase())}</div>`}
+   <div class="top">${i.image?`<img class="img" src="${esc(i.image)}" loading="lazy" referrerpolicy="no-referrer" alt="" data-ini="${esc(inicial(i.name))}" onerror="sinFoto(this)">`:`<div class="img vacia" aria-hidden="true">${esc(inicial(i.name))}</div>`}
     <div style="flex:1;min-width:0"><div class="name">${esc(i.name)||'(sin nombre)'}</div>
      <div class="store">${c?esc(c.store):i.sources.length?'Precio sin verificar':'Sin fuente de precio'}${i.sources.length>1?` &middot; ${i.sources.length} tiendas`:''}${sinEnvio}</div>
      <div>${c?`<span class="price">${eur(c.final_price)}</span>`:''}${c&&c.list_price&&c.price===c.final_price?`<span class="old">${eur(c.list_price)}</span>`:''}</div>${chg?`<div style="margin-top:2px">${chg}</div>`:''}</div>
@@ -363,24 +381,25 @@ function card(i){
    ${avisoErrores(i.errors)}
    ${(i.warnings||[]).map(w=>`<div class="err" style="color:var(--orange)">${esc(w)}</div>`).join('')}
    <div class="acts">${best?`<a href="${esc(urlSegura(best.url))}" target="_blank" rel="noopener">Ver tienda</a>`:''}
-    <button class="ghost sm" data-a="detail" aria-expanded="${isOpen}">${isOpen?'Ocultar':'Detalle'}</button>
-    <button class="ghost sm" data-a="edit">Editar</button>
+    <button class="ghost sm" data-a="detail" aria-expanded="${isOpen}" aria-label="${isOpen?'Ocultar':'Detalle de'} ${esc(i.name)}">${isOpen?'Ocultar':'Detalle'}</button>
+    <button class="ghost sm" data-a="edit" aria-label="Editar ${esc(i.name)}">Editar</button>
     ${i.status!=='bought'||i.kind==='recurring'?'<button class="ghost sm" data-a="registrar">Lo compré</button>':'<button class="ghost sm" data-a="seguir">Seguir otra vez</button>'}</div>
    ${isOpen?detail(i):''}</div>`;
 }
 // Quitar un producto se puede deshacer: hasta que se cierra el aviso no se borra nada en el servidor.
 let borrado=null;
+const SIN_LECTOR='PcComponentes no deja leer sus precios desde la nube: míralo en la tienda.';
 async function confirmarBorrado(){
   if(!borrado)return;
   const {id,reloj}=borrado;clearTimeout(reloj);borrado=null;$('#aviso').hidden=true;
   const r=await api('/api/items/'+id,'DELETE').catch(()=>({ok:false}));
+  await load();
   if(!r.ok)msg('No se pudo quitar el producto. Inténtalo de nuevo.');
-  load();
 }
 async function quitarConDeshacer(it){
   await confirmarBorrado();
   open.delete(it.id);borrado={id:it.id,reloj:setTimeout(confirmarBorrado,8000)};
-  msg('');$('#avisoTxt').textContent=`«${it.name||'Producto'}» quitado de la lista.`;$('#aviso').hidden=false;render();
+  msg('');$('#avisoTxt').textContent=`«${it.name||'Producto'}» quitado de la lista.`;$('#aviso').hidden=false;render();$('#aviso button').focus({preventScroll:true});
 }
 function deshacerBorrado(){if(!borrado)return;clearTimeout(borrado.reloj);borrado=null;$('#aviso').hidden=true;render()}
 addEventListener('pagehide',()=>{if(borrado)window.nube?nube('/api/items/'+borrado.id,'DELETE'):fetch('/api/items/'+borrado.id,{method:'DELETE',keepalive:true,headers:{'Content-Type':'application/json'}})});
@@ -410,7 +429,7 @@ const fechaCorta=d=>new Date(d+'T12:00:00Z').toLocaleDateString('es-ES',{day:'nu
 const fechaCompleta=d=>d.split('-').reverse().join('/');
 const diaUTC=d=>Date.parse(d+'T00:00:00Z')/86400000;
 function simbolo(n,x,y,r){
-  switch(n%4){
+  switch((n+Math.floor(n/4))%4){  // a partir de la quinta tienda, mismo color con otro símbolo
     case 0:return `<circle cx="${x}" cy="${y}" r="${r}"/>`;
     case 1:return `<rect x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}"/>`;
     case 2:return `<path d="M${x},${y-r*1.3}l${r*1.2},${r*2.3}h${-r*2.4}Z"/>`;
@@ -490,26 +509,27 @@ function detail(i){
     ${i.gtin?`<p class="store">O búscalo por su código de barras, ${esc(i.gtin)}:</p>`:''}
     <div class="links">${(i.match_links||[]).map(l=>`<a href="${esc(urlSegura(l.url))}" target="_blank" rel="noopener">${esc(l.site)}</a>`).join('')}</div>
     <p class="store">Cuando lo encuentres, copia su enlace y pulsa «Añadir otra tienda».</p></details>
-   ${i.notes?`<div class="msg" style="margin-top:8px">Notas: ${esc(i.notes)}</div>`:''}
+   ${i.notes?`<div class="msg" style="margin-top:8px">Notas: ${esc(i.notes)}</div>`:''}</div>
    <div class="panel"><b>Compras</b>${historialCompras(i.id)}<div class="acts"><button class="ghost sm" data-a="registrar">Registrar compra</button></div></div>
-   <div class="acts"><button class="ghost sm danger" data-a="del">Quitar de la lista</button></div></div>`;
+   <div class="acts"><button class="ghost sm danger" data-a="del">Quitar de la lista</button></div>`;
 }
 function projectsView(){
   const ps=S.projects.map(p=>{
-    const its=S.items.filter(i=>i.project_id===p.id).sort((a,b)=>p.counted.includes(b.id)-p.counted.includes(a.id));
+    const its=S.items.filter(i=>i.project_id===p.id&&i.id!==borrado?.id).sort((a,b)=>p.counted.includes(b.id)-p.counted.includes(a.id));
     const pagado=i=>i.status==='bought'?i.bought_price:null;
     const opcion=(k,t)=>`<button type="button" data-a="montaje" data-m="${k}" class="${p.build===k?'on':''}" aria-pressed="${p.build===k}">${t}<small>${eur(p.options[k].total)}${p.options[k].missing?` + ${p.options[k].missing} sin precio`:''}</small></button>`;
     const selector=p.options?`<div class="store" style="margin-top:10px">Tienes una torre montada y piezas sueltas. Elige cuál cuenta:</div><div class="tabs montaje" role="group" aria-label="Qué cuenta en el total">${opcion('prebuilt','Premontado')}${opcion('parts','Por piezas')}</div>`:'';
     const pct=p.budget?Math.min(100,Math.round(p.total/p.budget*100)):0,over=p.budget&&p.total>p.budget;
-    return `<div class="card" data-p="${p.id}"><div class="top"><div style="flex:1"><b>${esc(p.name)}</b>
-     <div class="store">${p.count} piezas &middot; total <b>${eur(p.total)}</b>${p.budget?` de ${eur(p.budget)}`:''}${p.missing?` &middot; ${p.missing} sin precio`:''}</div></div>
-     <div style="display:flex;gap:6px;flex:none"><button class="ghost sm" data-a="passist">Asistente</button><button class="ghost sm" data-a="pedit">Editar</button></div></div>
+    return `<div class="card" data-p="${p.id}"><div class="top"><div style="flex:1 1 140px;min-width:0"><b>${esc(p.name)}</b>
+     <div class="store">${p.count===1?'1 producto':p.count+' productos'} &middot; total <b>${eur(p.total)}</b>${p.budget?` de ${eur(p.budget)}`:''}${p.missing?` &middot; ${p.missing} sin precio`:''}</div></div>
+     <div style="display:flex;gap:6px;flex:none"><button class="ghost sm" data-a="passist">Asistente PC</button><button class="ghost sm" data-a="pedit">Editar</button></div></div>
      ${p.budget?`<div class="bar-p ${over?'over':''}"><i style="width:${pct}%"></i></div>${over?`<div class="err">Te pasas ${eur(p.total-p.budget)} del presupuesto.</div>`:`<div class="msg">Te quedan ${eur(p.budget-p.total)}${p.missing?`, pero falta el precio de ${p.missing} ${p.missing===1?'pieza':'piezas'}`:''}.</div>`}`:''}
      ${selector}${its.map(i=>`<div class="src ${p.counted.includes(i.id)?'':'fuera'}"><div class="s"><button type="button" class="ir" data-ir="${i.id}">${esc(i.name)||'(sin nombre)'}</button><div class="store">${esc(i.verdict.label)}${p.counted.includes(i.id)?'':i.current?' &middot; no suma en el total':' &middot; sin precio'}</div></div><div>${pagado(i)?eur(pagado(i)*(i.qty||1)):i.current?eur(i.current.final_price*(i.qty||1)):'&mdash;'}</div></div>`).join('')||'<div class="msg">A&ntilde;ade piezas con + y elige este proyecto.</div>'}</div>`}).join('');
   return ps+`<div class="row"><button class="ghost" data-a="pnew">+ Nuevo proyecto (p. ej. PC gamer)</button></div>`;
 }
 function listView(){
   const cats=[...new Set(S.items.map(i=>i.category).filter(Boolean))];
+  if(fCat&&!cats.includes(fCat)){fCat='';save()}  // la categoría elegida ya no existe
   $('#cats').innerHTML=cats.map(c=>`<option value="${esc(c)}">`).join('');
   let its=S.items.filter(i=>i.id!==borrado?.id&&(!fCat||i.category===fCat)&&(!fVer||(fVer==='buy'?['COMPRAR YA','BUEN PRECIO'].includes(i.verdict.label):fVer==='wait'?i.verdict.label==='ESPERAR':i.verdict.label==='COMPRADO')));
   const key={prio:i=>[i.priority||2,RANK[i.verdict.label]??7],verdict:i=>[RANK[i.verdict.label]??7,i.priority||2],price:i=>[i.current?i.current.final_price:1e9,0],drop:i=>[i.current?i.change_pct||0:1e9,0]}[sortBy];
@@ -521,21 +541,27 @@ function listView(){
   const acaba=S.items.filter(i=>i.id!==borrado?.id&&i.days_left!=null&&i.days_left<=7&&!buy.includes(i));
   const filaAcaba=acaba.length?`<b class="sub">Se te acaba pronto</b>`+acaba.map(i=>`<button type="button" data-ir="${i.id}"><span>${esc(i.name)}</span><span>${i.days_left<=0?'agotado':i.days_left===1?'1 día':i.days_left+' días'}</span></button>`).join(''):'';
   const head=S.items.length?`<div class="hoy ${buy.length?'si':''}"><b>${buy.length?'Hoy conviene comprar':'Hoy no hay nada que comprar con prisa'}</b>${buy.map(i=>`<button type="button" data-ir="${i.id}"><span>${esc(i.name)}<small>${esc(i.verdict.reasons[0]||'')}</small></span><span>${i.current?eur(i.current.final_price):''}</span></button>`).join('')||'<span class="store">Te aviso aquí cuando algo baje a buen precio.</span>'}${filaAcaba}</div>`:'';
-  const busca=S.items.length>5?`<input id="q" type="search" value="${esc(fTxt)}" placeholder="Buscar en mi lista" aria-label="Buscar en mi lista"><div class="empty" id="nadaBusqueda" hidden>Nada con ese nombre.</div>`:'';
-  return head+(S.items.length?busca+chips+bar:'')+(its.map(card).join('')||`<div class="empty">${S.items.length?'Nada con ese filtro.':'Tu lista est&aacute; vac&iacute;a.<br>Pulsa + y pega el enlace de un producto de HSN, MyProtein u otra tienda,<br>o a&ntilde;ade una idea (GTA 6, iPhone nuevo...) sin enlace.'}</div>`);
+  const busca=S.items.length>5||fTxt?`<input id="q" type="search" value="${esc(fTxt)}" placeholder="Buscar en mi lista" aria-label="Buscar en mi lista"><div class="empty" id="nadaBusqueda" hidden>Nada con ese nombre.</div>`:'';
+  return head+(S.items.length?busca+chips+bar:'')+(its.map(card).join('')||`<div class="empty">${S.items.length?'Nada con ese filtro.':'Tu lista est&aacute; vac&iacute;a.<br>Pulsa + y pega el enlace de un producto de HSN, MyProtein u otra tienda,<br>o a&ntilde;ade una idea (GTA 6, iPhone nuevo...) sin enlace.<br><br>¿Tienes una copia? Pulsa &#8943; y «Restaurar copia de seguridad».'}</div>`);
 }
 function render(){
-  $('#t-list').classList.toggle('on',tab==='list');$('#t-proj').classList.toggle('on',tab==='proj');$('#t-list').setAttribute('aria-selected',tab==='list');$('#t-proj').setAttribute('aria-selected',tab==='proj');
+  $('#t-list').classList.toggle('on',tab==='list');$('#t-proj').classList.toggle('on',tab==='proj');$('#t-list').setAttribute('aria-pressed',tab==='list');$('#t-proj').setAttribute('aria-pressed',tab==='proj');
   const pronto=S.events.filter((e,n)=>n===0||new Date(e.date)-Date.now()<60*864e5);
   $('#events').innerHTML=tab!=='list'||!S.items.length?'':pronto.map(e=>{const t0=new Date();t0.setHours(0,0,0,0);const d=new Date(e.date+'T00:00');return `<div class="ev">${esc(e.name)} &middot; ${d.toLocaleDateString('es-ES',{day:'numeric',month:'short'})} &middot; ${(n=>n===0?'hoy':n===1?'mañana':`en ${n} días`)(Math.round((d-t0)/864e5))}</div>`}).join('');
   // Repintar no debe quitarle el sitio a quien usa el teclado.
   const foco=document.activeElement,ficha=foco?.closest?.('.card[data-id]')?.dataset.id,accion=foco?.dataset?.a;
+  const otro=!foco||!$('#view').contains(foco)||ficha?null:foco.id?'#'+foco.id:foco.dataset.c!=null?`[data-c="${CSS.escape(foco.dataset.c)}"]`
+    :accion?(foco.closest('[data-p]')?`[data-p="${foco.closest('[data-p]').dataset.p}"] `:'')+`[data-a="${accion}"]`:null;
   $('#view').innerHTML=tab==='list'?listView():projectsView();
   if(ficha&&accion)document.querySelector(`.card[data-id="${ficha}"] [data-a="${accion}"]`)?.focus({preventScroll:true});
+  else if(otro)$('#view').querySelector(otro)?.focus({preventScroll:true});
   if(tab==='list')aplicarBusqueda();
 }
-async function load(){const d=await api('/api/items');$('#parada').hidden=!(d.parada||d.guardado);if(!d.ok||!d.items){msg(d.parada?'':'No se pudo cargar Mi Lista. Inténtalo de nuevo.');return}if(d.items){S=d;await Promise.all(d.items.filter(i=>open.has(i.id)).map(i=>cargarDetalle(i.id,false)));render()}}
+async function load(){const d=await api('/api/items');$('#parada').hidden=!(d.parada||d.guardado);if(!d.ok||!d.items){if(!S.items.length&&!d.parada)$('#view').innerHTML='<div class="empty">No se pudo cargar tu lista. No se ha perdido nada.<br><br><button type="button" class="ghost" onclick="load()">Reintentar</button></div>';msg(d.parada?'':'No se pudo cargar Mi Lista. Inténtalo de nuevo.');return}if(d.items){S=d;await Promise.all(d.items.filter(i=>open.has(i.id)).map(i=>cargarDetalle(i.id,false)));render()}}
 const projOpts=sel=>'<option value="">(ninguno)</option>'+S.projects.map(p=>`<option value="${p.id}" ${String(sel)===String(p.id)?'selected':''}>${esc(p.name)}</option>`).join('');
+document.querySelectorAll('dialog').forEach(d=>{const b=d.querySelector('b');b.id||=d.id+'Titulo';d.setAttribute('aria-labelledby',b.id)});
+// En el móvil el teclado tapa el final de la ventana: el error se lleva a la vista.
+new MutationObserver(l=>l.forEach(m=>{const e=m.target.nodeType===3?m.target.parentNode:m.target;if(e.textContent&&e.matches('dialog .err'))e.scrollIntoView({block:'nearest'})})).observe(document.body,{subtree:true,childList:true});
 const nv=v=>v===''||v==null?null:v;
 // Asocia cada etiqueta con su campo para lectores de pantalla y para que tocar la etiqueta enfoque el campo.
 document.querySelectorAll('dialog label:not([for])').forEach(l=>{const c=l.nextElementSibling;if(c&&c.id&&/^(INPUT|SELECT|TEXTAREA)$/.test(c.tagName))l.htmlFor=c.id});
@@ -569,20 +595,20 @@ document.addEventListener('click',async e=>{
   else if(a==='registrar'){
     const hoy=new Date(), fecha=[hoy.getFullYear(),String(hoy.getMonth()+1).padStart(2,'0'),String(hoy.getDate()).padStart(2,'0')].join('-');
     $('#fCompra').reset();$('#fCompra').dataset.id=id;$('#cFecha').value=fecha;$('#cFecha').max=fecha;
-    $('#cPrecio').value=enCampo(it.current?.final_price);$('#cError').textContent='';$('#dCompra').showModal()
+    $('#cPrecio').value=enCampo(it.current?.final_price);document.querySelector('label[for=cPrecio]').textContent=it.qty>1?'Precio pagado por unidad (€)':'Precio pagado (€)';$('#cError').textContent='';$('#dCompra').showModal()
   }
   else if(a==='borrar-compra'&&confirm('¿Borrar esta compra del historial?')){
     const r=await api(`/api/items/${id}/purchases/${t.dataset.p}`,'DELETE');
     if(r.ok){await load();msg('Compra borrada.')}else msg(r.error||'No se pudo borrar la compra.')
   }
-  else if(a==='seguir'){const r=await api('/api/items/'+id,'PATCH',{status:'watching'});if(!r.ok)msg(r.error||'No se pudo cambiar.');load()}
+  else if(a==='seguir'){const r=await api('/api/items/'+id,'PATCH',{status:'watching'});await load();if(!r.ok)msg(r.error||'No se pudo cambiar.');else{irA(id);msg('Vuelves a seguir su precio. La compra sigue apuntada en Detalle.')}}
   else if(a==='del')quitarConDeshacer(it);
   else if(a==='deshacer')deshacerBorrado();
-  else if(a==='delsrc'){if(confirm(`¿Quitar ${it.sources.find(x=>x.id===Number(t.dataset.s))?.store||'esta tienda'}? También se borra su historial de precios y no se puede deshacer.`)){await api('/api/sources/'+t.dataset.s,'DELETE');load()}}
+  else if(a==='delsrc'){if(confirm(`¿Quitar ${it.sources.find(x=>x.id===Number(t.dataset.s))?.store||'esta tienda'}? También se borra su historial de precios y no se puede deshacer.`)){const r=await api('/api/sources/'+t.dataset.s,'DELETE');await load();if(!r.ok)msg(r.error||'No se pudo quitar la tienda.')}}
   else if(a==='addsrc'||a==='tarifa'){
     const fuente=it.sources.find(s=>s.id===Number(t.dataset.s));
     const form=$('#fTarifa');form.reset();form.dataset.item=id;form.dataset.source=fuente?.id||'';
-    form.dataset.candidata=a==='addsrc'?'1':'';form.dataset.comprobada='';form.dataset.sesion=String(++sesionTienda);
+    form.dataset.candidata=a==='addsrc'?'1':'';form.dataset.comprobada='';form.dataset.precio='';form.dataset.sesion=String(++sesionTienda);
     $('#avisoCodigo').hidden=true;form.querySelector('[type=submit]').disabled=false;
     form.querySelector('[type=submit]').textContent=a==='addsrc'?'Comprobar enlace':'Guardar tienda';
     $('#tituloTarifa').textContent=fuente?'Editar tienda':'Añadir tienda';
@@ -624,8 +650,11 @@ $('#pBorrar').onclick=async()=>{
 };
 
 // --- anadir
-const syncKind=()=>{const k=$('#a_kind').value;$('#a_supply').style.display=$('#a_lb').style.display=k==='recurring'?'':'none';$('#a_rel').style.display=(k==='launch'||k==='event')?'':'none'};
+const syncKind=()=>{const k=$('#a_kind').value;$('#a_sd').disabled=$('#a_lbd').disabled=k!=='recurring';$('#a_reld').disabled=k!=='launch'&&k!=='event';$('#a_supply').style.display=$('#a_lb').style.display=k==='recurring'?'':'none';$('#a_rel').style.display=(k==='launch'||k==='event')?'':'none'};
 $('#a_kind').onchange=syncKind;
+const visible=sel=>$(sel).disabled?null:nv($(sel).value);  // lo escrito en un campo que ya no se ve no se guarda
+// Un dato mal puesto dentro de un apartado plegado bloquearía Guardar sin decir por qué: se despliega.
+document.addEventListener('invalid',e=>{const d=e.target.closest('details');if(d)d.open=true},true);
 for(const s of ['#a_lbd','#e_lbd'])$(s).max=new Date().toLocaleDateString('sv-SE');
 // Si cambias las respuestas, el plan de abajo deja de valer: hay que recalcularlo antes de aplicarlo.
 $('#fAssist').addEventListener('input',e=>{if(!e.target.closest('#as_out')&&$('#as_out').innerHTML)$('#as_out').innerHTML='<div class="msg">Has cambiado los datos: pulsa Calcular para ver el plan nuevo.</div>'});
@@ -633,12 +662,15 @@ $('#fab').onclick=()=>{$('#fAdd').reset();$('#a_err').textContent='';$('#a_proj'
 $('#a_cancel').onclick=()=>$('#dAdd').close();
 $('#fAdd').onsubmit=async e=>{e.preventDefault();
   let objetivo,url;try{url=enlace('#a_url');objetivo=dinero('#a_target')}catch(x){$('#a_err').textContent=x.message;return}
+  if($('#a_ok').disabled)return;
+  $('#a_ok').disabled=true;await confirmarBorrado();$('#a_ok').disabled=false;
+  if(url&&S.items.some(i=>i.sources.some(s=>mismaPagina(s.url)===mismaPagina(url)))){$('#a_err').textContent='Ese enlace ya está en tu lista.';return}
   const nombre=$('#a_name').value.trim(),igual=nombre&&S.items.find(i=>(i.name||'').trim().toLowerCase()===nombre.toLowerCase());
   if(igual&&!confirm(`Ya tienes «${igual.name}» en la lista. ¿Añadir otro igual?`))return;
-  const b={url,name:$('#a_name').value.trim(),kind:$('#a_kind').value,category:$('#a_cat').value.trim(),target_price:objetivo,priority:+$('#a_prio').value,supply_days:parseInt($('#a_sd').value)||null,last_bought:nv($('#a_lbd').value),release_date:nv($('#a_reld').value),deadline:nv($('#a_dl').value),project_id:nv($('#a_proj').value)};
+  const b={url,name:$('#a_name').value.trim(),kind:$('#a_kind').value,category:$('#a_cat').value.trim(),target_price:objetivo,priority:+$('#a_prio').value,supply_days:parseInt(visible('#a_sd'))||null,last_bought:visible('#a_lbd'),release_date:visible('#a_reld'),deadline:nv($('#a_dl').value),project_id:nv($('#a_proj').value)};
   $('#a_ok').disabled=true;msg('Leyendo el producto... (HSN puede tardar unos segundos)');
   const r=await api('/api/items','POST',b);$('#a_ok').disabled=false;
-  if(r.error){$('#a_err').textContent=r.error;msg('');return}$('#a_err').textContent='';$('#dAdd').close();await load();irA(r.item.id);msg(r.pendiente?`Añadido: ${r.item.name}. El precio aparecerá en una hora o dos.`:r.ok?`Añadido: ${r.item.name||'producto'}.`:`Añadido, pero ${r.item.store||'la tienda'} no me deja leer el precio. Lo reintentaré; mientras, revisa el nombre en Editar.`)};
+  if(r.error){$('#a_err').textContent=r.error;msg('');return}$('#a_err').textContent='';$('#dAdd').close();await load();irA(r.item.id);msg(r.sinLector?`Añadido: ${r.item.name}. ${SIN_LECTOR}`:r.pendiente?`Añadido: ${r.item.name}. El precio aparecerá en una hora o dos.`:r.ok?`Añadido: ${r.item.name||'producto'}.`:`Añadido, pero ${r.item.store||'la tienda'} no me deja leer el precio. Lo reintentaré; mientras, revisa el nombre en Editar.`)};
 
 // --- editar
 let editId=null;
@@ -711,11 +743,11 @@ $('#fTarifa').onsubmit=async e=>{
   try{for(const [campo,selector] of Object.entries(camposTarifa))datos[campo]=campo==='coupon_code'?$(selector).value.trim()||null:dinero(selector)}
   catch(x){$('#tError').textContent=x.message;return}
   if(datos.coupon_fixed!==null&&datos.coupon_percent!==null){$('#tError').textContent='Elige solo un tipo de descuento.';return}
-  const suPrecio=S.items.find(i=>i.id===Number(item))?.sources.find(x=>x.id===Number(source))?.price;
+  const suPrecio=S.items.find(i=>i.id===Number(item))?.sources.find(x=>x.id===Number(source))?.price||Number(e.target.dataset.precio);
   if(datos.coupon_percent>=100||(suPrecio&&datos.coupon_fixed>=suPrecio)){$('#tError').textContent='Ese descuento deja el precio en 0 €. Revisa el importe.';return}
   try{if(!source)datos.url=enlace('#tUrl')}catch(x){$('#tError').textContent=x.message;return}
   const sesion=e.target.dataset.sesion, candidata=!!e.target.dataset.candidata;
-  boton.disabled=true;
+  boton.disabled=true;let espera=0;  // tras el aviso, un doble toque no debe confirmar sin leerlo
   try{
     if(candidata&&e.target.dataset.comprobada!==datos.url){
       const r=await api(`/api/items/${item}/matches/check`,'POST',{url:datos.url});
@@ -728,16 +760,16 @@ $('#fTarifa').onsubmit=async e=>{
         :!r.read?'⚠ No he podido leer el precio de esa página. Puede que la tienda no lo permita.'
         :'Comprueba tú que es el mismo: la tienda no da un código de barras para compararlo.';
       $('#avisoCodigo').innerHTML=(r.name?`<b>${esc(r.name)}</b><br>`:'')+(r.price?`${eur(r.price)}<br>`:'')+esc(dice)+(raro&&!r.matches?`<br>⚠ El precio es muy distinto del que tienes ahora (${eur(ahora)}).`:'')+`<br><span class="store">Tu producto: ${esc(prod?.name)}</span>`;
-      $('#avisoCodigo').hidden=false;$('#tError').textContent='';$('#fTarifa').dataset.comprobada=datos.url;
+      $('#avisoCodigo').hidden=false;$('#tError').textContent='';$('#fTarifa').dataset.comprobada=datos.url;$('#fTarifa').dataset.precio=r.price||'';espera=700;
       boton.textContent=r.matches?'Añadir tienda':r.luego?'Es el mismo, añadir':r.different||!r.read||raro?'Añadir de todos modos':'Es el mismo, añadir';return
     }
     if(candidata)datos.confirm=true;
     const r=await api(candidata?`/api/items/${item}/matches/confirm`:source?'/api/sources/'+source:`/api/items/${item}/sources`,source?'PATCH':'POST',datos);
     if(r.error){$('#tError').textContent=r.error;return}
     $('#dTarifa').close();const soloCodigo=datos.coupon_code&&!datos.coupon_percent&&!datos.coupon_fixed;
-    msg(r.pendiente&&!soloCodigo?'Tienda guardada. Su precio aparecerá en una hora o dos.':r.ok?(soloCodigo?'Tienda guardada. El cupón aún no baja el precio: escribe también cuánto descuenta.':'Tienda guardada.'):'Tienda añadida, pero no se pudo leer el precio.');await load()
+    msg(r.sinLector?'Tienda guardada. '+SIN_LECTOR:r.pendiente&&!soloCodigo?'Tienda guardada. Su precio aparecerá en una hora o dos.':r.ok?(soloCodigo?'Tienda guardada. El cupón aún no baja el precio: escribe también cuánto descuenta.':'Tienda guardada.'):'Tienda añadida, pero no se pudo leer el precio.');await load()
   }catch{ $('#tError').textContent='No se pudo confirmar el cambio. Revisa la tienda antes de repetir.' }
-  finally{boton.disabled=false}
+  finally{setTimeout(()=>{boton.disabled=false},espera)}
 };
 $('#cCancelar').onclick=()=>$('#dCompra').close();
 $('#fCompra').onsubmit=async e=>{
@@ -763,10 +795,12 @@ const fmtEur=n=>eur(Math.round(n));
 async function openAssist(pid){
   asId=pid;const p=S.projects.find(x=>x.id===pid);$('#as_name').textContent=p?p.name:'';$('#as_out').innerHTML='';
   const r=await api(`/api/projects/${pid}/assistant`);if(r.parada){$('#parada').hidden=false;scrollTo(0,0);return}
+  if(!r.ok){msg(r.error||'No se pudo abrir el asistente.');return}
   try{S.llm=await api('/api/llm/status')}catch(e){S.llm=null}
-  const a=r.answers||{budget:(p&&p.budget)||'',res:'1080p',scope:'all',mode:'prebuilt'};
+  const cambio=r.answers&&p?.budget&&p.budget!==r.answers.budget;  // se cambió en «Editar»: el plan guardado ya no vale
+  const a=r.answers?{...r.answers,...(cambio?{budget:p.budget}:{})}:{budget:(p&&p.budget)||'',res:'1080p',scope:'all',mode:'prebuilt'};
   $('#as_budget').value=enCampo(a.budget);$('#as_res').value=a.res;$('#as_scope').value=a.scope;$('#as_mode').value=a.mode;
-  $('#dAssist').showModal();if(r.plan)renderPlan(r.plan);
+  $('#dAssist').showModal();if(cambio)$('#as_out').innerHTML='<div class="msg">El presupuesto ha cambiado: pulsa Calcular para ver el plan nuevo.</div>';else if(r.plan)renderPlan(r.plan);
 }
 $('#as_close').onclick=()=>$('#dAssist').close();
 $('#fAssist').onsubmit=async e=>{e.preventDefault();
@@ -801,6 +835,7 @@ function renderPlan(pl){
 }
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+const antes=window.nube?.previo();if(antes){S=antes;render()}  // en la nube, lo último visto mientras llega lo nuevo
 estadoCarga('Cargando Mi Lista…');
 load().then(()=>{if($('#msg').textContent==='Cargando Mi Lista…')msg('')}).catch(()=>msg('No se pudo cargar Mi Lista.')).finally(()=>estadoCarga(''));
 </script>

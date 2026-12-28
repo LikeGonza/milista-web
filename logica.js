@@ -125,6 +125,7 @@ const Logica = (() => {
   }
   const hayStock = h => h.in_stock ?? true;
 
+  const en = n => n === 0 ? 'hoy' : 'en ' + dias(n);
   function veredictoBase(it, h, hoy) {
     const t = dia(hoy), kind = it.kind || 'normal', objetivo = it.target_price, R = [];
     const V = (label, tone, reasons) => ({ label, tone, reasons });
@@ -137,14 +138,16 @@ const Logica = (() => {
       if (pago && h.length) {
         const ya = h.at(-1).price;
         r.push(ya < pago ? `Ahora está en ${eur(ya)}, ${eur(pago - ya)} más barato de lo que pagaste (${eur(pago)}). Mira si la tienda ajusta precio o permite devolver.`
-          : `Pagaste ${eur(pago)}; ahora cuesta ${eur(ya)}. Buena compra.`);
+          : `Pagaste ${eur(pago)}; ahora cuesta ${eur(ya)}.${ya > pago ? ' Buena compra.' : ''}`);
       }
       return V('COMPRADO', 'gray', r);
     }
+    if (!h.length && it.sources?.length && !it.sources.some(s => s.last_ok || s.last_error))
+      return V('PENDIENTE', 'blue', ['Aún no he leído su precio: aparecerá en la próxima lectura.']);
     if (!h.length && it.sources?.length) return V('SIN VERIFICAR', 'gray', ['Ninguna tienda tiene un precio actual fiable.']);
     const sale = dia(it.release_date);
     if (!h.length) {
-      if (sale !== null && sale >= t) return V('EN ESPERA', 'blue', [`Salida prevista el ${dmy(sale)} (en ${sale - t} días). Sin precio todavía.`]);
+      if (sale !== null && sale >= t) return V('EN ESPERA', 'blue', [`Salida prevista el ${dmy(sale)} (${en(sale - t)}). Sin precio todavía.`]);
       const q = kind === 'recurring' ? diasQuedan(it, hoy) : null;
       if (q !== null && q <= 14) return V('SIN DATOS', 'gray', [queda(q) + ' Añade el enlace de una tienda para ver su precio.']);
       if (sale !== null) return V('SIN DATOS', 'gray', ['Ya debería haber salido: añade un enlace de tienda para seguir su precio.']);
@@ -163,7 +166,7 @@ const Logica = (() => {
       else if (mx && lp > 1.4 * mx) R.push(`Anuncia un ${pct} % de descuento sobre ${eur(lp)} (precio tachado sin verificar: con tan pocos días de historial aún no se puede saber si es real).`);
       else R.push(`Marca un ${pct} % de descuento sobre ${eur(lp)} (precio tachado: compara con tu historial).`);
     }
-    if ((kind === 'launch' || kind === 'event') && sale !== null && sale >= t) R.push(`Fecha prevista: ${dmy(sale)} (en ${sale - t} días).`);
+    if ((kind === 'launch' || kind === 'event') && sale !== null && sale >= t) R.push(`Fecha prevista: ${dmy(sale)} (${en(sale - t)}).`);
     if (kind === 'launch') { const c = consejoApple(it, hoy); if (c) R.push(c); }
 
     if (objetivo && precio <= objetivo) {
@@ -174,22 +177,22 @@ const Logica = (() => {
     }
     const pos = mx > mn ? (precio - mn) / (mx - mn) : 0;
     const datos = `En ${dias(n)} con datos: mínimo ${eur(mn)}, medio ${eur(media)}, máximo ${eur(mx)}.`;
-    const bueno = n >= 3 && (precio <= mn * 1.03 || pos <= 0.25), conDatos = n >= 3 ? [datos] : [];
+    const bueno = n >= 3 && mx > mn && (precio <= mn * 1.03 || pos <= 0.25), conDatos = n >= 3 ? [datos] : [];
 
     const dl = dia(it.deadline);
     if (dl !== null) {
       const falta = dl - t;
-      if (falta >= 0 && falta <= 7 && !bueno)
-        return V('COMPRAR YA', 'green', [`Lo necesitas antes del ${dm(dl)} (${falta === 0 ? 'es hoy' : 'en ' + dias(falta)}): ya no merece la pena esperar.`, ...R]);
+      if (falta >= 0 && falta <= 7)
+        return V('COMPRAR YA', 'green', [`Lo necesitas antes del ${dm(dl)} (${falta === 0 ? 'es hoy' : 'en ' + dias(falta)})${bueno ? ' y el precio es bueno: cómpralo ya.' : ': ya no merece la pena esperar.'}`, ...R]);
       if (falta < 0) R.push('La fecha límite que pusiste ya pasó.');
     }
     const q = kind === 'recurring' ? diasQuedan(it, hoy) : null;
     if (q !== null) {
       if (q <= 3) return V('COMPRAR YA', 'green', [queda(q) + (n >= 3 && pos >= 0.6 ? ' Está caro respecto a tu historial, pero conviene reponer ya.' : ''), ...R, ...conDatos]);
       if (q <= 14) {
-        if (bueno || n < 3) return V(bueno ? 'BUEN PRECIO' : 'COMPRAR YA', 'green', [bueno
+        if (bueno || n < 3 || mx === mn) return V(bueno ? 'BUEN PRECIO' : 'COMPRAR YA', 'green', [bueno
           ? `Te quedan ${q} días de producto y el precio es bueno respecto a tu historial: buen momento para reponer.`
-          : `Te quedan ${q} días de producto y aún no hay historial para saber si esperar compensa: mejor reponer.`, ...R, ...conDatos]);
+          : `Te quedan ${q} días de producto y ${n < 3 ? 'aún no hay historial para saber si esperar compensa: mejor reponer.' : 'el precio no ha cambiado desde que lo miro: esperar no compensa, mejor reponer.'}`, ...R, ...conDatos]);
         return V('ESPERAR', 'amber', [`Te quedan ${q} días: aún puedes esperar una oferta mejor.`,
           ...(ev && aEv <= q ? [`${ev[1]} cae el ${dm(ev[0])}, antes de que se te acabe.`] : []), ...R, datos]);
       }
@@ -197,7 +200,7 @@ const Logica = (() => {
     }
     if (n < 3) {
       R.push(`Solo llevo ${dias(n)} mirando este precio: a partir de 3 te digo si es bueno.`);
-      if (ev && aEv <= 21) R.push(`Se acerca ${ev[1]} (${dm(ev[0])}, en ${aEv} días).`);
+      if (ev && aEv <= 21) R.push(`Se acerca ${ev[1]} (${dm(ev[0])}, en ${dias(aEv)}).`);
       return V('RECOPILANDO', 'gray', R);
     }
     R.push(datos);
@@ -213,6 +216,8 @@ const Logica = (() => {
       } else texto += ' y apenas ha estado más barato: si lo necesitas, cómpralo; si no, espera una oferta.';
       return V('NORMAL', 'blue', [texto, ...R]);
     }
+    if (objetivo && precio > objetivo && (precio <= mn * 1.02 || pos <= 0.25)) // manda el objetivo que puso la persona
+      return V('NORMAL', 'blue', [`Es de lo más barato que lo he visto, pero aún está ${eur(precio - objetivo)} por encima de tu objetivo de ${eur(objetivo)}.`, ...R]);
     if (precio <= mn) return V('COMPRAR YA', 'green', [`Es el precio más bajo en los ${dias(n)} que llevo mirando.`, ...R]);
     if (precio <= mn * 1.02) return V('BUEN PRECIO', 'green', [`Está a solo ${eur(precio - mn)} de su precio más bajo (${eur(mn)}).`, ...R]);
     if (pos <= 0.25) return V('BUEN PRECIO', 'green', ['Está cerca de lo más barato que ha estado.', ...R]);
@@ -224,12 +229,18 @@ const Logica = (() => {
 
   function veredicto(it, h, hoy) {
     const r = veredictoBase(it, h, hoy), lim = tope(it, hoy), t = dia(hoy);
+    const visto = h.length ? dia(h.at(-1).ts) : null;
+    if (visto !== null && t - visto > 14 && r.label !== 'COMPRADO') { // con un precio viejo no se aconseja comprar ni esperar
+      const q = it.kind === 'recurring' ? diasQuedan(it, hoy) : null;
+      const prisa = q !== null && q <= 14 ? [queda(q)] : r.reasons.slice(0, 1).filter(x => x.startsWith('Lo necesitas antes')).map(x => x.split(')')[0] + ').');
+      return { label: 'SIN VERIFICAR', tone: 'gray', reasons: [`El último precio que tengo es del ${dmy(visto)}: actualiza antes de decidir.`, ...prisa, ...r.reasons.slice(1)] };
+    }
     if (r.label === 'ESPERAR' && lim !== null && lim - t <= 30) {
       const d = Math.max(t, lim - 3);
       r.reasons[0] += ` Cómpralo como tarde ${d === t ? 'hoy' : 'el ' + dm(d)} para que llegue a tiempo.`;
     }
     if ([...COMPRAR, 'NORMAL'].includes(r.label) && h.length && !hayStock(h.at(-1))) {
-      const R = r.reasons.filter(x => !x.startsWith('Ahora mismo no hay stock'));
+      const R = r.reasons.filter(x => !x.startsWith('Ahora mismo no hay stock')).map(x => x.replace(' y el precio es bueno: cómpralo ya.', '.'));
       const q = it.kind === 'recurring' ? diasQuedan(it, hoy) : null;
       if (q !== null && q <= 14) return { label: 'SIN STOCK', tone: 'gray', reasons: [queda(q) + ' Aquí no hay stock: busca otra tienda.', ...R.slice(1)] };
       return { label: 'SIN STOCK', tone: 'gray', reasons: ['Ahora mismo no hay stock.', ...R] };
@@ -349,7 +360,7 @@ const Logica = (() => {
     const comparado = best && ajustar ? historialDiario(filas, best, tarifas) : hist;
     d.gtin = codigoProducto(srcs, d.url);
     d.match_links = d.gtin ? buscadores(d.gtin).filter(b => !['Google Shopping', 'Idealo'].includes(b.site)) : [];
-    d.sources = srcs; d.history = hist.slice(-90);
+    d.sources = srcs; d.history = comparado.slice(-90);
     d.current = best ? { price: best.price, list_price: best.list_price, in_stock: !!best.in_stock, ts: best.ts, kg: best.kg,
       store: srcs.find(s => s.id === best.source_id)?.store ?? '', final_price: best.final_price, shipping_known: best.shipping_known,
       shipping_applied: best.shipping_applied, coupon_applied: best.coupon_applied } : null;
@@ -367,7 +378,7 @@ const Logica = (() => {
     d.days_left = d.kind === 'recurring' ? diasQuedan(d, hoy) : null;
     d.errors = srcs.map(s => s.last_error).filter(Boolean);
     d.warnings = latest.map(x => x.extra || '').filter(x => x.startsWith('AVISO'));
-    if (best && hist.length >= 2 && hist.at(-2).price) d.change_pct = redondeo((hist.at(-1).price / hist.at(-2).price - 1) * 100, 1);
+    if (best && comparado.length >= 2 && comparado.at(-2).price) d.change_pct = redondeo((comparado.at(-1).price / comparado.at(-2).price - 1) * 100, 1);
     return d;
   }
 

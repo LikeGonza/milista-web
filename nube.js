@@ -9,13 +9,16 @@ window.nube = (() => {
   const local = ms => { const d = new Date(ms); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 19); };
   const hora = t => t ? local(Date.parse(t)) : null; // de la nube (UTC) a hora local sin zona, como en el PC
   const ahora = () => local(Date.now());
+  const cortado = e => e?.name === 'TimeoutError' || (e instanceof TypeError && /fetch|network|load/i.test(e.message));
+  const caido = e => cortado(e) || (e instanceof Fallo && e.codigo >= 500);
+  const abrirVentana = HTMLDialogElement.prototype.showModal; // el original: index.html lo cambia después
   class Fallo extends Error { constructor(m, codigo) { super(m); this.codigo = codigo; } }
 
   // ---- sesión
   let sesion = leer('milista.sesion'), entrando = null, renovando = null;
   const ponerSesion = s => { sesion = s; guardar('milista.sesion', s); };
   async function auth(ruta, metodo, cuerpo, t) {
-    const r = await fetch(`${BASE}/auth/v1/${ruta}`, { method: metodo, headers: { apikey: clave, 'Content-Type': 'application/json', ...(t ? { Authorization: 'Bearer ' + t } : {}) }, body: JSON.stringify(cuerpo) });
+    const r = await fetch(`${BASE}/auth/v1/${ruta}`, { method: metodo, signal: AbortSignal.timeout(20000), headers: { apikey: clave, 'Content-Type': 'application/json', ...(t ? { Authorization: 'Bearer ' + t } : {}) }, body: JSON.stringify(cuerpo) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw Object.assign(new Fallo(j.msg || j.error_description || 'No se pudo entrar', r.status), { motivo: j.error_code });
     return j;
@@ -30,7 +33,7 @@ window.nube = (() => {
 
   function entrar() { // pantalla de acceso: no se cierra hasta que se entra
     return entrando ||= new Promise(listo => {
-      const d = document.createElement('div'), resto = document.querySelector('.wrap');
+      const d = document.createElement('dialog'), resto = document.querySelector('.wrap');
       let correo = '';
       d.id = 'entrar';
       const pintar = (html, foco, enviar) => {
@@ -39,14 +42,15 @@ window.nube = (() => {
         f.onsubmit = async e => {
           e.preventDefault(); const b = f.querySelector('[type=submit]'); b.disabled = true; err.textContent = '';
           try { await enviar(f); }
-          catch (x) { err.textContent = !(x instanceof Fallo) ? 'No hay conexión a internet.' : x.codigo === 429 ? 'Demasiados intentos. Espera un rato y vuelve a probar.' : x.texto || x.message; }
+          catch (x) { err.textContent = !(x instanceof Fallo) ? 'No hay conexión a internet.' : x.codigo >= 500 ? 'El servicio no responde ahora. Prueba en unos minutos.' : x.codigo === 429 ? 'Demasiados intentos. Espera un rato y vuelve a probar.' : x.texto || x.message; }
           b.disabled = false;
         };
         f[foco].focus();
         return f;
       };
       const casillaCorreo = '<label for="n_correo">Correo</label><input id="n_correo" type="email" autocomplete="username" required>';
-      const fin = () => { d.remove(); resto.inert = false; entrando = null; listo(); };
+      let dentro = false;
+      const fin = () => { dentro = true; d.close(); d.remove(); resto.inert = false; entrando = null; listo(); };
       const cambiar = (x, texto) => { if (x instanceof Fallo) x.texto = texto; throw x; };
       function acceso(aviso = '') {
         const f = pintar(`${casillaCorreo}<label for="n_clave">Contraseña</label><input id="n_clave" type="password" autocomplete="current-password" required>
@@ -85,14 +89,27 @@ window.nube = (() => {
       }
       const CADUCADO = 'Ese enlace ha caducado o ya se usó. Pide otro.', v = vuelta; vuelta = null;
       resto.inert = true; document.body.append(d);
+      // Ventana de verdad: así queda por encima de «Editar» si la sesión caduca a medias, y no se pierde lo escrito.
+      d.setAttribute('aria-label', 'Entrar en Mi Lista');
+      d.addEventListener('cancel', e => e.preventDefault());
+      d.addEventListener('close', () => { if (!dentro) abrirVentana.call(d); });
+      abrirVentana.call(d);
       if (v?.access_token) nueva(v); else acceso(v ? CADUCADO : '');
     });
   }
-  async function renovar(usado) {
-    const otra = leer('milista.sesion'); // quizá otra pestaña ya la renovó
-    if (otra && otra.token !== usado && otra.caduca > Date.now() + 6e4) { sesion = otra; return; }
-    try { await pedirClave('refresh_token', { refresh_token: sesion.renovar }); }
-    catch (x) { if (x instanceof Fallo && x.codigo < 500 && x.codigo !== 429) ponerSesion(null); else throw x; }
+  // Cada llave de renovación vale una vez: con varias pestañas se usa siempre la última guardada, y de una en una.
+  const renovar = usado => navigator.locks ? navigator.locks.request('milista.renovar', () => renovarYa(usado)) : renovarYa(usado);
+  async function renovarYa(usado) {
+    const otra = leer('milista.sesion');
+    if (otra) sesion = otra;
+    if (sesion.token !== usado && sesion.caduca > Date.now() + 6e4) return;
+    const llave = sesion.renovar;
+    try { await pedirClave('refresh_token', { refresh_token: llave }); }
+    catch (x) {
+      if (!(x instanceof Fallo) || x.codigo >= 500 || x.codigo === 429) throw x;
+      const ya = leer('milista.sesion');
+      if (ya && ya.renovar !== llave) sesion = ya; else ponerSesion(null);
+    }
   }
   async function token() {
     while (true) {
@@ -109,11 +126,11 @@ window.nube = (() => {
   // ---- base de datos
   async function rest(ruta, metodo = 'GET', cuerpo, reintento) {
     const t = sesion && sesion.caduca > Date.now() + 6e4 ? sesion.token : await token();
-    const r = await fetch(`${BASE}/rest/v1/${ruta}`, { method: metodo, keepalive: metodo === 'DELETE', headers: { apikey: clave, Authorization: 'Bearer ' + t,
+    const r = await fetch(`${BASE}/rest/v1/${ruta}`, { method: metodo, keepalive: metodo === 'DELETE', signal: AbortSignal.timeout(metodo === 'GET' ? 20000 : 60000), headers: { apikey: clave, Authorization: 'Bearer ' + t,
       'Content-Type': 'application/json', ...(metodo === 'GET' ? {} : { Prefer: 'return=representation' }) }, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) });
     if (r.status === 401 && !reintento) { if (sesion?.token === t) sesion.caduca = 0; return rest(ruta, metodo, cuerpo, true); }
     const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch { /* respuesta rara: se trata como error */ }
-    if (!r.ok) throw new Fallo(j?.code === '23505' ? 'Ese enlace ya está en tu lista' : j?.code?.startsWith('23') || j?.code?.startsWith('22') ? 'Hay un dato no válido. Revísalo e inténtalo de nuevo.' : 'No se pudo guardar o leer. Inténtalo de nuevo.', j?.code || r.status);
+    if (!r.ok) throw new Fallo(j?.code === '23505' ? 'Ese enlace ya está en tu lista' : j?.code?.startsWith('23') || j?.code?.startsWith('22') ? 'Hay un dato no válido. Revísalo e inténtalo de nuevo.' : 'No se pudo guardar o leer. Inténtalo de nuevo.', r.status >= 500 ? r.status : j?.code || r.status);
     return j;
   }
   async function todo(tabla, desde = 0) { // por páginas: Supabase da como mucho 1.000 filas cada vez
@@ -125,16 +142,19 @@ window.nube = (() => {
       desde = p.at(-1).id;
     }
   }
+  const aplazable = e => caido(e) || [401, 408, 429].includes(e?.codigo);
   async function borrarPendientes() {
     const l = leer('milista.borrar') || [];
     if (!l.length) return;
-    await rest(`items?id=in.(${l.map(Number).join(',')})`, 'DELETE');
-    guardar('milista.borrar', null);
+    const quitar = () => { const quedan = (leer('milista.borrar') || []).filter(i => !l.includes(i)); guardar('milista.borrar', quedan.length ? quedan : null); };
+    try { await rest(`items?id=in.(${l.map(Number).join(',')})`, 'DELETE'); }
+    catch (e) { if (!aplazable(e)) quitar(); throw e; } // rechazado del todo: no se insiste y se dice
+    quitar();
   }
   let T = null; // copia en memoria de tu lista
   async function cargar() {
     await token();
-    await borrarPendientes();
+    await borrarPendientes().catch(() => {}); // lo que quede pendiente no se enseña y se reintenta
     const u = sesion.usuario, previo = T?.u === u ? T : (d => d?.u === u ? d : null)(leer('milista.datos'));
     const viejos = previo?.prices || []; // el historial no cambia: solo se piden las lecturas nuevas
     const [items, sources, projects, purchases, nuevos] = await Promise.all([todo('items'), todo('sources'), todo('projects'), todo('purchases'), todo('prices', viejos.at(-1)?.id || 0)]);
@@ -149,7 +169,8 @@ window.nube = (() => {
   const preciosDe = i => T.prices.filter(p => p.item_id === i).sort((a, b) => a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : a.id - b.id);
   const ficha = (i, graf) => L.producto(i, fuentesDe(i.id), preciosDe(i.id), ahora(), graf);
   function lista() {
-    const items = [...T.items].sort((a, b) => b.id - a.id).map(i => ficha(i));
+    const fuera = new Set((leer('milista.borrar') || []).map(Number)); // quitados que aún no se han podido borrar
+    const items = T.items.filter(i => !fuera.has(i.id)).sort((a, b) => b.id - a.id).map(i => ficha(i));
     const projects = T.projects.map(p => {
       const its = items.filter(i => i.project_id === p.id);
       return { ...p, ...L.resumen(its, p.build || p.answers?.mode), count: its.length };
@@ -169,8 +190,9 @@ window.nube = (() => {
     const s = uno(await rest('sources', 'POST', { item_id: item.id, url: b.url, store: L.tiendaDe(b.url), ...L.validarCondiciones(b) }), 'No se pudo guardar la tienda.');
     if (!item.url) await rest(`items?id=eq.${item.id}`, 'PATCH', { url: s.url, store: s.store });
     leerPronto(b.url, item.id);
-    return { ok: true, pendiente: true };
+    return { ok: true, pendiente: true, sinLector: sinLector(b.url) };
   }
+  const sinLector = url => /(^|\.)pccomponentes\.com$/.test(L.tiendaDe(url));
   async function trasCompras(item) {
     const cs = await rest(`purchases?select=*&item_id=eq.${item.id}`);
     await rest(`items?id=eq.${item.id}`, 'PATCH', L.estadoTrasCompras(item, cs));
@@ -183,16 +205,22 @@ window.nube = (() => {
       if (!url && !v.name) throw Error('Pega un enlace o escribe al menos un nombre');
       const av = url && L.avisoEnlace(url); if (av) throw Error(av);
       const store = url ? L.tiendaDe(url) : null;
-      const it = uno(await rest('items', 'POST', { ...conDefecto(v), name: v.name || L.nombreDeEnlace(url) || store, target_price: v.target_price || null, url: url || null, store }), 'No se pudo guardar.');
+      let it, nuevo = true;
+      try { it = uno(await rest('items', 'POST', { ...conDefecto(v), name: v.name || L.nombreDeEnlace(url) || store, target_price: v.target_price || null, url: url || null, store }), 'No se pudo guardar.'); }
+      catch (e) { // un alta anterior se quedó a medias (producto guardado, tienda no): se completa
+        if (e.codigo !== '23505') throw e;
+        nuevo = false; await cargar(); it = T.items.find(i => i.url === url && !fuentesDe(i.id).length); if (!it) throw e;
+      }
       if (url) {
-        try { await rest('sources', 'POST', { item_id: it.id, url, store }); } catch (e) { await rest(`items?id=eq.${it.id}`, 'DELETE'); throw e; }
+        try { await rest('sources', 'POST', { item_id: it.id, url, store }); } catch (e) { if (nuevo) await rest(`items?id=eq.${it.id}`, 'DELETE').catch(() => {}); throw e; }
         leerPronto(url, it.id);
       }
-      return { ok: true, pendiente: !!url, item: { id: it.id, name: it.name, store } };
+      return { ok: true, pendiente: !!url, sinLector: !!url && sinLector(url), item: { id: it.id, name: it.name, store } };
     }],
     ['PATCH', /^items\/(\d+)$/, async ([i], b) => {
       const v = L.validarProducto(b);
       if ('name' in v && !v.name) throw Error('Ponle un nombre.');
+      if ('target_price' in v) v.target_price ||= null; // objetivo 0 = sin objetivo
       if ('target_price' in v || 'status' in v) v.last_label = null;
       uno(await rest(`items?id=eq.${i}`, 'PATCH', conDefecto(v)), 'Producto no encontrado.');
       return { ok: true };
@@ -200,7 +228,8 @@ window.nube = (() => {
     ['DELETE', /^items\/(\d+)$/, async ([i]) => {
       // Si se cierra la app a medias, se termina de borrar al volver a abrirla.
       guardar('milista.borrar', [...new Set([...(leer('milista.borrar') || []), i])]);
-      await borrarPendientes(); return { ok: true };
+      try { await borrarPendientes(); } catch (e) { if (!aplazable(e)) throw e; } // sin red: no se enseña y se borra al volver
+      return { ok: true };
     }],
     ['GET', /^items\/(\d+)\/history$/, async ([i]) => ficha(buscar('items', i, 'Producto no encontrado.'), true)],
     ['GET', /^items\/(\d+)\/search$/, async ([i]) => L.buscadores(buscar('items', i, 'Producto no encontrado.').name || '')],
@@ -209,11 +238,16 @@ window.nube = (() => {
     ['POST', /^items\/(\d+)\/purchases$/, async ([i], b) => {
       await cargar();
       const it = { ...buscar('items', i, 'Producto no encontrado.') }, c = L.validarCompra(b, ahora().slice(0, 10));
-      if (!T.purchases.some(p => p.item_id === it.id)) { // recordar cómo estaba, por si luego se borra la compra
-        Object.assign(it, { prior_date: it.last_bought, prior_price: it.bought_price, prior_status: it.status });
-        await rest(`items?id=eq.${i}`, 'PATCH', { prior_date: it.prior_date, prior_price: it.prior_price, prior_status: it.prior_status });
+      const suyas = T.purchases.filter(p => p.item_id === it.id);
+      if (!suyas.length) { // recordar cómo estaba, por si luego se borra la compra
+        const antes = { prior_date: it.last_bought, prior_price: it.bought_price, prior_status: it.status };
+        Object.assign(it, antes);
+        await rest(`items?id=eq.${i}`, 'PATCH', antes);
       }
-      const n = uno(await rest('purchases', 'POST', { item_id: it.id, ...c, reference_price: L.referencia(fuentesDe(it.id), preciosDe(it.id), c.date) }), 'No se pudo guardar.');
+      // Si la vez anterior se guardó la compra pero no llegó a cambiar la ficha, repetir solo termina lo que faltaba.
+      const aMedias = suyas.length && Object.entries(L.estadoTrasCompras(it, suyas)).some(([k, x]) => it[k] !== x);
+      const n = (aMedias && suyas.find(p => ['date', 'price', 'store', 'note'].every(k => p[k] === c[k])))
+        || uno(await rest('purchases', 'POST', { item_id: it.id, ...c, reference_price: L.referencia(fuentesDe(it.id), preciosDe(it.id), c.date) }), 'No se pudo guardar.');
       await trasCompras(it);
       return { ok: true, id: n.id };
     }],
@@ -286,9 +320,13 @@ window.nube = (() => {
   }
 
   // ---- copias: el mismo archivo sirve para el PC y para la nube
-  const utc = t => t ? new Date(t).toISOString() : null;
+  const utc = t => {
+    if (!t) return null;
+    if (Number.isNaN(Date.parse(t))) throw Error('La copia está dañada: hay una fecha que no se entiende.');
+    return new Date(t).toISOString();
+  };
   function aNube(b) {
-    if (!['items', 'sources', 'prices', 'projects'].every(k => Array.isArray(b?.[k]))) throw Error('El archivo no es una copia válida');
+    if (!['items', 'sources', 'prices', 'projects'].every(k => Array.isArray(b?.[k]))) throw Error('Ese archivo no es una copia de Mi Lista.');
     return { projects: b.projects.map(p => ({ ...p, created: utc(p.created), answers: typeof p.answers === 'string' ? JSON.parse(p.answers) : p.answers })),
       items: b.items.map(i => ({ ...i, created: utc(i.created) })), purchases: b.purchases || [],
       sources: b.sources.map(s => ({ ...s, last_ok: utc(s.last_ok), first_error_at: utc(s.first_error_at) })), prices: b.prices.map(p => ({ ...p, ts: utc(p.ts) })) };
@@ -306,6 +344,11 @@ window.nube = (() => {
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   }
 
+  function previo() { // lo último guardado en este aparato, para no abrir en blanco
+    const d = T || leer('milista.datos');
+    if (!d || d.u !== sesion?.usuario) return null;
+    T = d; return lista();
+  }
   async function nube(u, metodo = 'GET', cuerpo) {
     const ruta = u.replace(/^\/api\//, ''), r = RUTAS.find(([m, x]) => m === metodo && x.test(ruta));
     if (!r) return { ok: false, error: 'Esto no está disponible en esta versión.' };
@@ -314,20 +357,19 @@ window.nube = (() => {
       const j = await r[2](ruta.match(r[1]).slice(1), cuerpo || {});
       return Array.isArray(j) ? j : { ok: true, ...j };
     } catch (e) {
-      if (e instanceof TypeError && /fetch|network|load/i.test(e.message)) { // sin conexión: se enseña lo último visto
-        const d = ruta === 'items' && metodo === 'GET' ? T || leer('milista.datos') : null;
-        if (d && d.u === sesion?.usuario) { T = d; return { ok: true, ...lista(), guardado: true }; }
-        return SIN_RED;
+      if (caido(e)) { // sin conexión o servicio caído: se enseña lo último visto
+        const d = ruta === 'items' && metodo === 'GET' ? previo() : null;
+        return d ? { ok: true, ...d, guardado: true } : cortado(e) ? SIN_RED : { ok: false, error: 'El servicio no responde ahora. Prueba en unos minutos.' };
       }
       if (e instanceof TypeError || e instanceof ReferenceError) { console.error(e); return { ok: false, error: 'Algo ha fallado. Inténtalo de nuevo.' }; }
       return { ok: false, error: e.message };
     }
   }
-  return Object.assign(nube, { descargar, salir });
+  return Object.assign(nube, { descargar, salir, previo: () => { try { const p = previo(); T = null; return p; } catch { return null; } } });
 })();
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('m_test').remove();
   const b = document.createElement('button');
-  b.className = 'ghost'; b.id = 'm_salir'; b.textContent = 'Cerrar sesión'; b.onclick = () => window.nube.salir();
+  b.className = 'ghost'; b.id = 'm_salir'; b.textContent = 'Cerrar sesión'; b.onclick = () => { if (confirm('¿Cerrar sesión en este aparato? Tu lista sigue guardada en la nube.')) window.nube.salir(); };
   document.getElementById('m_close').before(b);
 });
